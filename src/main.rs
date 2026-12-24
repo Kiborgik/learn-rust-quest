@@ -1,92 +1,103 @@
-//! 🦀 RUST QUEST: learn Rust by fixing small programs and earning XP.
-//!
-//!   cargo run                play (auto-checks every time you save an exercise)
-//!   cargo run -- map         show your progress
-//!   cargo run -- reset       start over: wipe progress and restore every exercise file
-//!   cargo run -- --plain     no colors or animation (also: NO_COLOR=1)
-//!
-//! Layout: `exercises` + `lessons` are the catalogue, `rewards` the XP and
-//! achievement rules, `game` the loop, `view` the screens, `ui` the
-//! terminal toolkit, `runner` compiles and checks, `workspace` manages the
-//! player's files, `progress` the save file.
-
-mod exercises;
+mod ansi;
+mod check;
+mod dice;
+mod files;
 mod game;
-mod lessons;
-mod progress;
-mod rewards;
-mod runner;
+mod lex;
+mod player;
 mod ui;
-mod versions;
 mod view;
-mod workspace;
+mod world;
 
 use game::reset::{CANCELLED, full_reset, is_yes, print_reset_warning, report_reset};
-use progress::Progress;
+use game::{Game, Input};
+use player::Save;
+use std::process::ExitCode;
 use std::{env, io};
-use ui::{dim, green, red};
+use world::{Quest, World};
 
-/// `cargo run -- <args>` usage, shown by `help`.
-const CLI_HELP: &[(&str, &str)] = &[
+const HOME: &str = "--home=";
+const USAGE: &[(&str, &str)] = &[
     ("cargo run", "play"),
-    ("cargo run -- map", "show your progress"),
-    (
-        "cargo run -- reset",
-        "start over: wipe progress and restore all exercise files",
-    ),
-    (
-        "",
-        "(asks first; add --yes to skip; old files are backed up)",
-    ),
-    (
-        "cargo run -- --plain",
-        "no colors, animation or screen clearing (or set NO_COLOR=1)",
-    ),
+    ("cargo run -- go 9", "play from a quest or region: go 3-2, go 9, go traits"),
+    ("cargo run -- check 3-2", "check one quest and stop (without a number: your current quest)"),
+    ("cargo run -- map", "show the world map and your trophies"),
+    ("cargo run -- reset", "start again from zero (it asks you first, or use --yes)"),
+    ("cargo run -- --plain", "no colors, no animation (or set NO_COLOR=1)"),
+    ("cargo run -- --home=DIR", "keep your save and files in another folder"),
 ];
 
-fn main() {
-    let (flags, args): (Vec<String>, Vec<String>) =
-        env::args().skip(1).partition(|a| a == "--plain");
-    ui::init(!flags.is_empty());
-    let synced = match workspace::init() {
-        Ok(s) => s,
-        Err(e) => {
-            eprintln!("{} {e}", red("Could not set up the exercises/ folder:"));
-            return;
-        }
-    };
-    if synced.created > 0 {
-        let msg = format!("Set up {} exercise file(s) in exercises/.", synced.created);
-        println!("{}", dim(msg));
+fn main() -> ExitCode {
+    let (flags, words): (Vec<String>, Vec<String>) = env::args().skip(1).partition(|a| a.starts_with('-'));
+    let has = |names: &[&str]| flags.iter().any(|f| names.contains(&f.as_str()));
+    ui::init(has(&["--plain"]));
+    if let Some(folder) = flags.iter().find_map(|f| f.strip_prefix(HOME)) {
+        files::set_home(folder);
     }
-    match args.first().map(String::as_str) {
-        Some("reset") => reset(args.get(1).is_some_and(|a| a == "--yes" || a == "-y")),
-        Some("map" | "list") => {
-            view::quests_updated(&synced.updated);
-            let p = Progress::load();
-            view::header(&p);
-            view::map(&p);
+    let command = if has(&["--help", "-h"]) { "help" } else { words.first().map_or("play", String::as_str) };
+    let place = words[1.min(words.len())..].join(" ");
+    match run(command, &place, has(&["--yes", "-y"])) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
+        Err(problem) => {
+            eprintln!("{problem}");
+            ExitCode::FAILURE
         }
-        Some("help" | "--help" | "-h") => {
-            for (usage, what) in CLI_HELP {
-                println!("{usage:<22} {what}");
-            }
-            println!("\nBackups go to {}/.", workspace::BACKUP_DIR);
-        }
-        _ => game::Game::new().run(&synced.updated),
     }
 }
 
-fn reset(skip_confirm: bool) {
-    let confirmed = skip_confirm || {
-        print_reset_warning(&Progress::load());
-        let mut answer = String::new();
-        let _ = io::stdin().read_line(&mut answer);
-        is_yes(&answer)
-    };
-    if confirmed {
-        report_reset(full_reset());
-    } else {
-        println!("{}", green(CANCELLED));
+fn run(command: &str, place: &str, sure: bool) -> Result<bool, String> {
+    if command == "help" {
+        USAGE.iter().for_each(|(usage, what)| println!("{usage:<24} {what}"));
+        println!("\nYour old files are kept in {}/ after a reset or restore.", files::BACKUP);
+        return Ok(true);
     }
+    let world = world::open()?;
+    let synced = files::sync(world).map_err(|e| format!("Could not set up exercises/: {e}"))?;
+    if synced.created > 0 {
+        println!("{}", ui::dim(format!("Copied {} files to exercises/.", synced.created)));
+    }
+    let save = Save::load();
+    match command {
+        "play" => Game::new(world, Input::listen()).run(None, &synced.updated),
+        "go" => Game::new(world, Input::listen()).run(Some(find(world, &save, place)?), &synced.updated),
+        "check" => return Ok(check_once(find(world, &save, place)?)),
+        "map" => {
+            view::header(world, &save);
+            view::map(world, &save, world.quest(&save.at).map(|q| world.region_of(q)));
+        }
+        "reset" => return Ok(reset(world, &save, sure)),
+        other => return Err(format!("I don't know `{other}`. Try `cargo run -- help`.")),
+    }
+    Ok(true)
+}
+
+fn find(world: &'static World, save: &Save, place: &str) -> Result<&'static Quest, String> {
+    if place.is_empty() {
+        let here = world.quest(&save.at).or_else(|| save.upcoming(world, 0));
+        return here.ok_or_else(|| "You solved everything. Name a quest, like `3-2`.".into());
+    }
+    let there = save.quest_at(world, place);
+    there.ok_or_else(|| format!("No quest or region called `{place}`. See `cargo run -- map`."))
+}
+
+fn check_once(quest: &Quest) -> bool {
+    let report = check::check(quest);
+    println!("{} {}", ui::bold(&quest.code), quest.brief.title);
+    view::verdict(&report, 0);
+    view::result(&report);
+    report.passed()
+}
+
+fn reset(world: &World, save: &Save, sure: bool) -> bool {
+    let sure = sure || {
+        print_reset_warning(world, save);
+        let mut answer = String::new();
+        io::stdin().read_line(&mut answer).is_ok() && is_yes(&answer)
+    };
+    if !sure {
+        println!("{}", ui::green(CANCELLED));
+        return true;
+    }
+    report_reset(full_reset(world))
 }

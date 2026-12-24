@@ -1,5 +1,3 @@
-//! The tool wall. This file is the module `tools`.
-
 const NAME: &str = "Ferris's Workshop";
 
 pub fn banner() -> String {

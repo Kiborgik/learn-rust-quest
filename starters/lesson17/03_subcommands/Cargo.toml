@@ -1,7 +1,0 @@
-[package]
-name = "l17_03_subcommands"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-clap = { version = "4", features = ["derive"] }

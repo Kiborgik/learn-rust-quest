@@ -1,6 +1,6 @@
 ---
-name: Problem with an exercise
-about: A quest is wrong, unclear, too hard, or passes without a fix
+name: Problem with a quest
+about: A quest is wrong, unclear or too hard, or you can win it without a fix
 labels: exercise
 ---
 

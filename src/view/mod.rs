@@ -1,10 +1,13 @@
-//! Everything the player sees. Functions here only print; the game state
-//! lives in `game`.
-
-mod banners;
+mod book;
 mod hud;
+mod lines;
 mod map;
+mod moments;
+mod verdict;
 
-pub use banners::*;
-pub use hud::*;
+pub use book::*;
+pub use hud::{brief, card, done, header, hint, solution};
+pub use lines::{STUCK, several};
 pub use map::map;
+pub use moments::*;
+pub use verdict::*;

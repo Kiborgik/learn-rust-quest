@@ -1,92 +1,66 @@
-# Lesson 12 · The Hive of Threads 🐝
+# 12 · The Hive of Threads
 
-> Threads, `move`, channels, `Mutex`, `Arc`, scoped threads and atomics.
+Cheat sheet for threads, channels, locks and counters.
 
-## Spawning
-
-```rust
-// `move`: the thread owns `data`
-let h = thread::spawn(move || heavy_work(data));
-// wait for it (Err if it panicked)
-let result = h.join().unwrap();
-```
-
-## Channels
+| You want | Use |
+|---|---|
+| work in the background, one result | `thread::spawn` and `join` |
+| several threads on your own data | `thread::scope` |
+| to send values from thread to thread | `mpsc::channel` |
+| one value that many threads change | `Arc<Mutex<T>>` |
+| many readers, few writers | `Arc<RwLock<T>>` |
+| a counter or a flag | `AtomicU32`, `AtomicBool` |
 
 ```rust
-let (tx, rx) = mpsc::channel();
-for i in 0..3 {
-    let tx = tx.clone();
-    thread::spawn(move || tx.send(i).unwrap());
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+let honey = Arc::new(Mutex::new(0));
+let mut bees = Vec::new();
+for _ in 0..4 {
+    let honey = Arc::clone(&honey);
+    bees.push(thread::spawn(move || {
+        *honey.lock().unwrap() += 1;
+    }));
 }
-drop(tx);                     // otherwise the loop below never ends!
-let total: i32 = rx.iter().sum();
+for bee in bees {
+    bee.join().unwrap();
+}
+println!("{}", honey.lock().unwrap());
 ```
-
-## Shared state
 
 ```rust
-let counter = Arc::new(Mutex::new(0));
-let c = Arc::clone(&counter);
-thread::spawn(move || *c.lock().unwrap() += 1);
+use std::sync::mpsc;
+use std::thread;
+
+let (sender, receiver) = mpsc::channel();
+for i in 0..3 {
+    let sender = sender.clone();
+    thread::spawn(move || sender.send(i).unwrap());
+}
+drop(sender);
+println!("{}", receiver.iter().sum::<i32>());
 ```
 
-## Scoped threads (borrowing allowed)
-
-```rust
-thread::scope(|s| {
-    for chunk in data.chunks(1000) {
-        s.spawn(move || process(chunk));
-    }
-});  // everything is joined here
-```
+Without `drop(sender)`, the receiver waits forever.
 
 ## Send and Sync
 
-| Trait | Meaning | Not implemented by |
+| Trait | Means | Not for |
 |---|---|---|
-| `Send` | safe to **move** to another thread | `Rc`, raw pointers |
-| `Sync` | safe to **share** `&T` between threads | `Cell`, `RefCell`, `Rc` |
+| `Send` | may move to another thread | `Rc` |
+| `Sync` | may be shared with another thread | `Cell`, `RefCell`, `Rc` |
 
-The compiler derives these for you. Misuse is a **compile error**, not a data race in production.
+The compiler checks both. A data race is a compile error.
 
-## Pick the tool
+It does **not** protect you from:
 
-| Situation | Tool |
-|---|---|
-| run work in the background, get a result | `spawn` + `join` |
-| parallel work on borrowed local data | `thread::scope` |
-| pass messages / pipelines | `mpsc::channel` |
-| shared mutable state | `Arc<Mutex<T>>` |
-| many readers, rare writers | `Arc<RwLock<T>>` |
-| simple counters and flags | `AtomicU32`, `AtomicBool` |
-| data parallelism on collections | the `rayon` crate (`par_iter()`) |
+- **Deadlocks**: two threads wait for each other's lock. Hold one lock at a time.
+- **Old values**: you read a value, unlock it, and use it. But another thread may have changed it. Do both steps under one lock. For an atomic, use `try_update`.
+- **Long locks**: if you lock in a `match` or `while let` line, the lock stays until the end of the body.
 
-## Coming from other languages
+## If you know another language
 
-- **Java/C#:** `Mutex<T>` owns its data, so you *can't* forget to lock.
-- **Go:** channels feel familiar. `tx.clone()` = multiple producers, and receiving ends once all senders are dropped.
-- **JS/Python:** real parallelism, no GIL.
-- Rust prevents **data races** at compile time, but not deadlocks or logic races.
-
-## 🎓 What's next after Rust Quest?
-
-1. **Build something real:** `cargo new my_app`, then a CLI tool (crates: `clap`, `serde`, `anyhow`).
-2. **Modules & crates:** `mod`, `pub`, `use`, workspaces, publishing to crates.io.
-3. **Testing:** integration tests in `tests/`, doc tests, `cargo clippy`.
-4. **Macros:** `macro_rules!` declarative macros.
-5. **Async:** `async`/`await` with `tokio` for network services.
-6. **Unsafe & FFI:** `unsafe`, raw pointers, calling C. Read "The Rustonomicon".
-7. Reading: *The Rust Book*, *Rust for Rustaceans*, *Rust Atomics and Locks*.
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's file back to its starting state (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+- In Java you can forget to lock. In Rust the data is inside the `Mutex`, so you have to lock it first.
+- Channels work like in Go. The loop over a receiver ends when all senders are gone.
+- There is no global lock as in Python. Four threads really use four cores.

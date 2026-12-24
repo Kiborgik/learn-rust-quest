@@ -1,84 +1,75 @@
-# Lesson 24 · The Guild Hall 🏰
+# 24 · The Harbor Gate
 
-> Web servers with `axum`.
+Cheat sheet for web servers with `axum`.
 
-```toml
-axum = "0.8"
-tokio = { version = "1", features = ["full"] }
-serde = { version = "1", features = ["derive"] }
-```
+```rust,no_run
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use axum::{Json, Router};
+use serde::Serialize;
+use serde_json::json;
+use std::sync::{Arc, Mutex};
 
-```rust
-#[derive(Clone, Default)]
-struct AppState { heroes: Arc<Mutex<Vec<Hero>>> }
-
-async fn hero(
-    State(s): State<AppState>,
-    Path(id): Path<u32>,
-) -> Result<Json<Hero>, ApiError> {
-    let heroes = s.heroes.lock().unwrap();
-    heroes
-        .iter()
-        .find(|h| h.id == id)
-        .cloned()
-        .map(Json)
-        .ok_or(ApiError::NotFound(id))
+#[derive(Clone, Serialize)]
+struct Ship {
+    id: u32,
+    name: String,
 }
 
-let app = Router::new()
-    .route("/heroes/{id}", get(hero).delete(remove))
-    .with_state(AppState::default());
+type Harbor = Arc<Mutex<Vec<Ship>>>;
 
-let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await?;
-axum::serve(listener, app).await?;
+struct Lost(u32);
+
+impl IntoResponse for Lost {
+    fn into_response(self) -> Response {
+        let reason = json!({ "error": format!("ship {} not found", self.0) });
+        (StatusCode::NOT_FOUND, Json(reason)).into_response()
+    }
+}
+
+async fn ship(State(harbor): State<Harbor>, Path(id): Path<u32>) -> Result<Json<Ship>, Lost> {
+    let ships = harbor.lock().unwrap();
+    ships.iter().find(|ship| ship.id == id).cloned().map(Json).ok_or(Lost(id))
+}
+
+#[tokio::main]
+async fn main() -> std::io::Result<()> {
+    let app = Router::new().route("/ships/{id}", get(ship)).with_state(Harbor::default());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:3000").await?;
+    axum::serve(listener, app).await
+}
 ```
 
-## Extractors
+## What a handler can ask for
 
-| Argument | Gives you | Fails with |
+| Argument | Gives you | If it doesn't fit |
 |---|---|---|
-| `Path(id): Path<u32>` | `/heroes/{id}` captures | 400 |
-| `Query(q): Query<T>` | `?a=1&b=2` into a struct | 400 |
-| `State(s): State<S>` | shared app state | compile error if missing |
-| `headers: HeaderMap` | request headers | never |
-| `Json(v): Json<T>` | JSON body (must be last) | 400 / 415 / 422 |
-| `body: String` | raw body (must be last) | 400 if not UTF-8 |
+| `Path(id): Path<u32>` | `{id}` in the address | 400 |
+| `Query(q): Query<T>` | `?a=1&b=2` | 400 |
+| `State(s): State<S>` | what all requests share | doesn't compile |
+| `headers: HeaderMap` | the headers | |
+| `Json(v): Json<T>`, last | the JSON | 400, 415 or 422 |
+| `text: String`, last | the body as text | 400 |
 
-## Responses
+## Which status?
 
-Anything `IntoResponse`: `&str`, `String`, `Json(v)`, `StatusCode`,
-tuples like `(StatusCode, headers, body)`, and `Result<T, E>` when both
-sides are `IntoResponse`. Give your API one error type that implements it.
-
-## Middleware
-
-`axum::middleware::from_fn(f)` with `async fn f(req: Request, next: Next)`.
-`.layer()` wraps the routes already in that Router. For ready-made layers
-(CORS, compression, timeouts, request logs) see the `tower-http` crate.
-
-## Testing
-
-A Router is a tower `Service`. Tests call it with `oneshot(request)`, no
-port needed (see `testkit.rs`).
-
-## Coming from other languages
-
-| Elsewhere | axum |
+| Status | Use it if |
 |---|---|
-| Express `app.get("/x/:id", fn)` | `.route("/x/{id}", get(f))` |
-| `req.params.id` | `Path(id): Path<u32>` |
-| `req.body` with a schema | `Json(v): Json<T>` with serde |
-| Flask/FastAPI dependency injection | extractors and `State` |
-| Express middleware `(req, res, next)` | `from_fn(async fn(req, next))` |
+| 200, 201, 204 | everything is fine, something was created, there is nothing to return |
+| 400, 422 | the request is wrong |
+| 401, 403 | the user isn't logged in, or isn't allowed to do this |
+| 404, 405 | the address doesn't exist, or not with this method |
+| 500, 503 | the server has an error, or it is too busy |
 
-## 🎮 Controls
+## Good to know
 
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+- `.layer(...)` is for the routes that are **already** in this router.
+- For logs, compression and CORS, look at the crate `tower-http`.
+- Tests call the router directly. No port, no waiting.
+- `127.0.0.1` is only for you, `0.0.0.0` is for everybody in the network.
+
+## If you know another language
+
+`app.get("/x/:id", fn)` in Express is `.route("/x/{id}", get(f))`. FastAPI uses type hints for this, and `axum` uses real types.

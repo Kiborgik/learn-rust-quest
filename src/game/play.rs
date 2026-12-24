@@ -1,233 +1,241 @@
-//! Playing one quest: draw, check, then wait for a save or a command.
-
-use super::commands::{Command, print_commands, prompt};
-use super::finish::Win;
+use super::commands::{self, Action, print_commands, prompt};
+use super::input::Heard;
 use super::reset::{CANCELLED, ask_yes, full_reset, is_yes, print_reset_warning, report_reset};
-use super::{Flow, Game, Session};
-use crate::exercises::Exercise;
-use crate::progress::Progress;
-use crate::runner::{self, Outcome};
+use super::visit::Visit;
+use super::{Flow, Game};
+use crate::check;
+use crate::files;
+use crate::player::{HINT_PATIENCE, Save};
 use crate::ui::*;
-use crate::{view, workspace};
-use std::path::Path;
-use std::sync::mpsc::RecvTimeoutError;
+use crate::view;
+use crate::world::Quest;
 use std::thread;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
-/// How often to look for a saved file while waiting for input.
 const POLL: Duration = Duration::from_millis(400);
-/// Give the editor a moment to finish writing before checking.
 const SETTLE: Duration = Duration::from_millis(150);
 
-/// The state of one quest attempt.
-struct Attempt {
-    hints_shown: usize,
-    checks: usize,
-    /// The boss's HP after the last check: (heads left, total).
-    boss_hp: Option<(u32, u32)>,
-    last_seen: Option<SystemTime>,
-}
-
-/// What to do after a command.
-enum Next {
-    /// Draw the screen and check again.
-    Recheck,
-    /// Keep waiting for input.
+enum Step {
+    Check,
     Wait,
-    /// Leave this quest.
     Leave(Flow),
 }
 
 impl Game {
-    pub(super) fn play(&mut self, ex: &Exercise) -> Flow {
-        let path = runner::root().join(ex.path);
-        let mut at = Attempt {
-            hints_shown: 0,
-            checks: 0,
-            boss_hp: None,
-            last_seen: mtime(&path),
-        };
+    pub(super) fn play(&mut self, quest: &'static Quest) -> Flow {
+        self.save.at = quest.id.clone();
+        self.store();
+        let mut visit = Visit::new(self.world, quest);
+        self.fresh_page();
+        view::entrance(self.world, &self.save, quest);
+        view::brief(self.world, &self.save, quest);
+        self.look(&mut visit, "Looking at your file");
+        if visit.last.as_ref().is_some_and(|r| r.passed()) && !self.save.done.contains(&quest.id) {
+            return self.win(&visit);
+        }
+        if let Some(report) = &visit.last {
+            view::status(report);
+        }
+        self.prompt(&visit);
         loop {
-            if let Some(flow) = self.check_once(ex, &mut at) {
-                return flow;
-            }
-            loop {
-                match self.input.recv_timeout(POLL) {
-                    Ok(line) => match self.command(ex, &line, &mut at, &path) {
-                        Next::Recheck => break,
-                        Next::Wait => {}
-                        Next::Leave(flow) => return flow,
-                    },
-                    Err(RecvTimeoutError::Timeout) => {
-                        if mtime(&path) != at.last_seen {
-                            thread::sleep(SETTLE);
-                            at.last_seen = mtime(&path);
-                            break;
-                        }
+            let step = match self.input.within(POLL) {
+                Heard::Line(line) => self.obey(&mut visit, &line),
+                Heard::Nothing if visit.has_changes() => {
+                    thread::sleep(SETTLE);
+                    Step::Check
+                }
+                Heard::Nothing => continue,
+                Heard::Closed => Step::Leave(Flow::Quit),
+            };
+            match step {
+                Step::Wait => self.prompt(&visit),
+                Step::Leave(flow) => return flow,
+                Step::Check => {
+                    if let Some(flow) = self.fight(&mut visit) {
+                        return flow;
                     }
-                    Err(RecvTimeoutError::Disconnected) => return Flow::Quit,
                 }
             }
         }
     }
 
-    /// Draws the quest screen and checks the file once. Some(flow) if the
-    /// quest was passed.
-    fn check_once(&mut self, ex: &Exercise, at: &mut Attempt) -> Option<Flow> {
-        clear();
-        view::header(&self.progress);
-        at.checks += 1;
-        if at.checks == 1 {
-            view::entrance(ex, &self.progress);
-        }
-        view::quest_card(ex, &self.progress, at.hints_shown);
-        let doing = if ex.check.is_cargo() {
-            "Building"
-        } else {
-            "Checking"
-        };
-        println!("  {}", dim(format!("⚙ {doing}... try #{}", at.checks)));
-        if ex.check.is_cargo() && at.checks == 1 {
-            println!(
-                "  {}",
-                dim("  (a quest's first build downloads its crates)")
-            );
-        }
+    fn look(&self, visit: &mut Visit, doing: &str) -> Option<check::Report> {
+        let quest = visit.quest;
+        window_title(&format!("⚙ {} · Rust Quest", quest.code));
+        let slow = if quest.package.is_some() { " (the first build downloads its crates)" } else { "" };
+        println!("  {}", dim(format!("⚙ {doing}...{slow}")));
         flush();
+        let before = visit.learn(check::check(quest));
+        let won = visit.last.as_ref().is_some_and(|r| r.passed());
+        window_title(&format!("{} {} · Rust Quest", if won { "✔" } else { "✘" }, quest.code));
+        before
+    }
 
-        let pick = |lines: &[&'static str]| lines[(at.checks - 1) % lines.len()];
-        match runner::check(ex) {
-            Outcome::Pass { output, warnings } => {
-                let win = Win {
-                    output: &output,
-                    warnings: &warnings,
-                    first_try: at.checks == 1 && at.hints_shown == 0,
-                    boss_hp: at.boss_hp,
-                };
-                return Some(self.finish(ex, win));
-            }
-            Outcome::CompileError(err) => {
-                println!(
-                    "\n  {} {}\n",
-                    red("✘"),
-                    bold(red(pick(view::COMPILE_LINES)))
-                );
-                println!("{}", show(err.trim_end()));
-            }
-            Outcome::Fail(msg) => {
-                println!(
-                    "\n  {} {}\n",
-                    yellow("✘"),
-                    bold(yellow(pick(view::FAIL_LINES)))
-                );
-                println!("{}", show(msg.trim_end()));
-                at.boss_hp = view::test_meter(ex, &msg);
-            }
+    fn fight(&mut self, visit: &mut Visit) -> Option<Flow> {
+        let quest = visit.quest;
+        if visit.accept_changes() {
+            *self.save.tries.entry(quest.id.clone()).or_default() += 1;
         }
-        if at.checks >= 4 && at.hints_shown == 0 {
+        let tries = self.tries(quest);
+        self.fresh_page();
+        view::card(self.world, &self.save, quest, visit.hints);
+        let before = self.look(visit, &format!("Checking, try {}", tries.max(1)));
+        let now = visit.last.as_ref()?;
+        if now.passed() {
+            return Some(self.win(visit));
+        }
+        for code in now.codes() {
+            *self.save.beasts.entry(code.to_string()).or_default() += 1;
+        }
+        self.store();
+        view::verdict(now, tries);
+        if let Some(before) = &before {
+            view::progress(before, now);
+        }
+        view::beasts(self.world, &self.save, &now.codes());
+        match &visit.hp {
+            Some(hp) => view::boss_hp(hp),
+            None => view::test_meter(now),
+        }
+        if tries >= HINT_PATIENCE && visit.hints == 0 {
             println!();
-            print_wrapped(
-                2,
-                "Stuck? Type h for a hint, or open the lesson notes.",
-                cyan,
-            );
+            say(2, view::STUCK, cyan);
         }
-        prompt(ex, at.hints_shown);
+        self.prompt(visit);
         None
     }
 
-    fn command(&mut self, ex: &Exercise, line: &str, at: &mut Attempt, path: &Path) -> Next {
-        let Some(cmd) = Command::parse(line) else {
-            println!(
-                "{} Unknown command `{}`. Type ? for the list.",
-                yellow("?"),
-                line.trim()
-            );
-            prompt(ex, at.hints_shown);
-            return Next::Wait;
+    fn tries(&self, quest: &Quest) -> u32 {
+        self.save.tries.get(&quest.id).copied().unwrap_or(0)
+    }
+
+    fn prompt(&self, visit: &Visit) {
+        let left = visit.quest.brief.hints.len() - visit.hints;
+        let has_code = visit.last.as_ref().is_some_and(|r| !r.codes().is_empty());
+        prompt(|action| match action {
+            Action::Hint if left == 0 => None,
+            Action::Hint => Some(format!("({left})")),
+            Action::Explain if !has_code => None,
+            Action::Solution if !self.may_look(visit) => None,
+            _ => Some(String::new()),
+        });
+    }
+
+    fn obey(&mut self, visit: &mut Visit, line: &str) -> Step {
+        let Some((action, rest)) = commands::parse(line) else {
+            say(2, &format!("I don't know `{}`. Type ? for the list of commands.", line.trim()), yellow);
+            return Step::Wait;
         };
-        match cmd {
-            Command::Check => Next::Recheck,
-            Command::Quit => Next::Leave(Flow::Quit),
-            Command::Hint => {
-                if at.hints_shown < ex.hints.len() {
-                    at.hints_shown += 1;
-                    if self.progress.hints_used.insert(ex.id.to_string()) {
-                        self.progress.save();
-                    }
-                }
-                Next::Recheck
+        match action {
+            Action::Check => return Step::Check,
+            Action::Quit => return Step::Leave(Flow::Quit),
+            Action::Skip => return Step::Leave(Flow::Skip),
+            Action::Go => return self.travel(&rest),
+            Action::Restore => return self.restore(visit),
+            Action::Reset => return self.reset(),
+            Action::Hint => self.hint(visit),
+            Action::Solution if self.may_look(visit) => {
+                visit.helped = true;
+                view::solution(visit.quest);
             }
-            Command::Map => {
-                clear();
-                view::header(&self.progress);
-                view::map(&self.progress);
-                println!("\n  {}", dim("Press Enter to go back."));
-                match self.input.recv() {
-                    Ok(_) => Next::Recheck,
-                    Err(_) => Next::Leave(Flow::Quit),
-                }
-            }
-            Command::Help => {
+            Action::Solution => say(2, "You can see it after the last hint, or after you win.", dim),
+            Action::Help => {
                 println!();
                 print_commands();
-                prompt(ex, at.hints_shown);
-                Next::Wait
             }
-            Command::Restore => self.restore(ex, at, path),
-            Command::Reset => self.reset(ex, at),
-        }
-    }
-
-    fn restore(&mut self, ex: &Exercise, at: &mut Attempt, path: &Path) -> Next {
-        println!();
-        println!(
-            "  {} this quest's files to the start?",
-            bold(yellow("↺ RESTORE"))
-        );
-        let backup = format!(
-            "Your version is backed up to {}/ first.",
-            workspace::BACKUP_DIR
-        );
-        print_wrapped(2, &backup, dim);
-        ask_yes();
-        let Ok(answer) = self.input.recv() else {
-            return Next::Leave(Flow::Quit);
-        };
-        if !is_yes(&answer) {
-            println!("  {}", green(CANCELLED));
-        } else {
-            match workspace::restore(ex) {
-                Ok(_) => {
-                    at.last_seen = mtime(path);
-                    return Next::Recheck;
+            Action::Explain => {
+                let codes = visit.last.as_ref().map(|r| r.codes()).unwrap_or_default();
+                view::explain(&codes);
+            }
+            Action::Brief => {
+                self.fresh_page();
+                view::brief(self.world, &self.save, visit.quest);
+            }
+            Action::Map => {
+                self.fresh_page();
+                view::map(self.world, &self.save, Some(self.world.region_of(visit.quest)));
+            }
+            Action::Beasts => {
+                self.fresh_page();
+                view::bestiary(self.world, &self.save);
+            }
+            Action::Echo => {
+                if self.echoes().is_none() {
+                    return Step::Leave(Flow::Quit);
                 }
-                Err(e) => println!("  {} {e}", red("Restore failed:")),
             }
         }
-        prompt(ex, at.hints_shown);
-        Next::Wait
+        Step::Wait
     }
 
-    fn reset(&mut self, ex: &Exercise, at: &Attempt) -> Next {
-        print_reset_warning(&self.progress);
-        let Ok(answer) = self.input.recv() else {
-            return Next::Leave(Flow::Quit);
-        };
-        if !is_yes(&answer) {
-            println!("  {}", green(CANCELLED));
-        } else if report_reset(full_reset()) {
-            self.progress = Progress::default();
-            self.session = Session::default();
-            println!("\n  {}", dim("Press Enter to start from the first quest."));
-            let _ = self.input.recv();
-            return Next::Leave(Flow::Next);
+    fn hint(&mut self, visit: &mut Visit) {
+        let quest = visit.quest;
+        if visit.hints == quest.brief.hints.len() {
+            return say(2, "That was the last hint. Type **s** to see our solution.", dim);
         }
-        prompt(ex, at.hints_shown);
-        Next::Wait
+        visit.hints += 1;
+        visit.helped = true;
+        view::hint(quest, visit.hints);
+        if !self.save.done.contains(&quest.id) {
+            self.save.hinted.insert(quest.id.clone());
+            self.store();
+        }
     }
-}
 
-fn mtime(path: &Path) -> Option<SystemTime> {
-    std::fs::metadata(path).and_then(|m| m.modified()).ok()
+    fn may_look(&self, visit: &Visit) -> bool {
+        visit.hints == visit.quest.brief.hints.len() || self.save.done.contains(&visit.quest.id)
+    }
+
+    fn travel(&self, place: &str) -> Step {
+        match self.save.quest_at(self.world, place) {
+            Some(quest) => Step::Leave(Flow::Go(quest)),
+            None => {
+                say(
+                    2,
+                    "There is no such place. Try `go 3-2`, `go 9` or `go traits`. The map shows every region.",
+                    yellow,
+                );
+                Step::Wait
+            }
+        }
+    }
+
+    fn restore(&mut self, visit: &mut Visit) -> Step {
+        let quest = visit.quest;
+        println!();
+        if quest.is_staged() {
+            say(2, &format!("**RESTORE** puts back the original `exercises/{}`.", quest.open), yellow);
+            say(2, "If this file also has your code from other quests, that code goes, too.", yellow);
+        } else {
+            say(2, "**RESTORE** replaces the files of this quest with the original ones.", yellow);
+        }
+        say(2, &format!("Your version is saved in `{}/` first.", files::BACKUP), dim);
+        ask_yes();
+        let Some(answer) = self.input.line() else { return Step::Leave(Flow::Quit) };
+        if !is_yes(&answer) {
+            say(2, CANCELLED, green);
+            return Step::Wait;
+        }
+        match files::restore(self.world, quest) {
+            Ok(_) => Step::Leave(Flow::Go(quest)),
+            Err(e) => {
+                say(2, &format!("Restore failed: {e}"), red);
+                Step::Wait
+            }
+        }
+    }
+
+    fn reset(&mut self) -> Step {
+        print_reset_warning(self.world, &self.save);
+        let Some(answer) = self.input.line() else { return Step::Leave(Flow::Quit) };
+        if !is_yes(&answer) {
+            say(2, CANCELLED, green);
+        } else if report_reset(full_reset(self.world)) {
+            self.start_over(Save::default());
+            view::press_enter("to start from the first quest");
+            let _ = self.input.line();
+            return Step::Leave(Flow::Next);
+        }
+        Step::Wait
+    }
 }

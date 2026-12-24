@@ -1,6 +1,6 @@
-# Lets rust-analyzer check the exercise files (exercises/ is a separate
-# Cargo project generated on the first `cargo run`), and ignores starters/
-# (the pristine copies, broken on purpose; you work in exercises/).
+# Lets rust-analyzer check your files in exercises/. That folder is a Cargo
+# project of its own, and the first `cargo run` makes it. starters/ is left out:
+# its files are the originals, and they are broken on purpose.
 [language-server.rust-analyzer.config]
 linkedProjects = ["Cargo.toml", "exercises/Cargo.toml"]
 files.exclude = ["starters"]

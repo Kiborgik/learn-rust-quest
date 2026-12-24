@@ -1,67 +1,65 @@
-# Lesson 15 · The Archive 📜
+# 15 · The Archive
 
-> serde: one set of derives, every format.
+Cheat sheet for `serde`: describe your data once, write it in any format.
 
 ```toml
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-toml = "0.9"
+toml = "1"
 ```
 
 ```rust
-#[derive(Serialize, Deserialize)]
-struct Hero { name: String, level: u32 }
+use serde::{Deserialize, Serialize};
 
-// to_string_pretty for indented
+#[derive(Debug, Serialize, Deserialize)]
+struct Hero {
+    name: String,
+    level: u32,
+}
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
+let hero = Hero { name: "Ferris".into(), level: 3 };
 let json = serde_json::to_string(&hero)?;
-let hero: Hero = serde_json::from_str(&json)?;
-let cfg: Config = toml::from_str(&text)?;
+let back: Hero = serde_json::from_str(&json)?;
+let config: Hero = toml::from_str("name = \"Corro\"\nlevel = 7")?;
+println!("{json} {back:?} {config:?}");
+# Ok(()) }
 ```
 
 ## Attributes
 
-| Attribute | Where | Does |
-|---|---|---|
-| `rename = "hp"` | field | different name in the file |
-| `rename_all = "camelCase"` | struct/enum | rename every field/variant |
-| `default` | struct/field | missing → default value |
-| `skip_serializing_if = "Option::is_none"` | field | leave out when None |
-| `skip` | field | never read or written |
-| `deny_unknown_fields` | struct | extra fields are an error |
-| `flatten` | field | inline a nested struct's fields |
+| Attribute | Does |
+|---|---|
+| `rename = "hp"` | another name in the file |
+| `alias = "health"` | also accepts this name when reading |
+| `rename_all = "camelCase"` | renames every field or variant |
+| `default` | if the field is missing, uses the default value |
+| `skip_serializing_if = "Option::is_none"` | doesn't write empty fields |
+| `skip` | never read, never written |
+| `deny_unknown_fields` | an extra field is an error |
 
-## Enum shapes
+## Enums
 
 | Attribute | `Fireball { power: 40 }` becomes |
 |---|---|
-| (none) | `{"Fireball":{"power":40}}` |
+| none | `{"Fireball":{"power":40}}` |
 | `tag = "type"` | `{"type":"Fireball","power":40}` |
-| `tag = "t", content = "c"` | `{"t":"Fireball","c":{"power":40}}` |
 | `untagged` | `{"power":40}` |
 
-## Dynamic JSON
+## JSON without a type
 
 ```rust
-let v: serde_json::Value = serde_json::from_str(text)?;
-v["party"][0]["name"].as_str();       // Option<&str>, never panics
-let e = serde_json::json!({ "event": "win", "xp": 50 });
+use serde_json::{Value, json};
+
+let save = json!({ "party": [{ "name": "Ferris" }] });
+let name = save["party"][0]["name"].as_str();
+let nothing: &Value = &save["a"]["b"];
+println!("{name:?} {nothing}");
 ```
 
-## Coming from other languages
+Reading a `Value` never panics. What isn't there is `null`.
 
-- Like Jackson / System.Text.Json / Pydantic, but generated at compile time.
-- No reflection: the shape is fixed by your types, and mismatches are errors.
-- Evolving formats: add new fields with `#[serde(default)]`.
+## If you know another language
 
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+- It is like Jackson or Pydantic, but the code for it is made when you build your program.
+- If the file doesn't fit your type, you get an error with the line and the column.

@@ -1,7 +1,0 @@
-[package]
-name = "l28_05_mockall"
-version = "0.1.0"
-edition = "2024"
-
-[dev-dependencies]
-mockall = "0.15"

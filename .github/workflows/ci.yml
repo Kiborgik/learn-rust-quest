@@ -1,59 +1,51 @@
 name: CI
 
-# The game itself: fast checks on every OS. Docs-only changes skip it, and
-# tags never run it (a tag points at a commit main already tested). The
-# slow starter check lives in starters.yml.
+# Fast checks of the game on Linux and Windows. Changes to documents skip them, and so
+# do tags, because a tag points at a commit that main has already tested.
+# The slow checks are in starters.yml.
 
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - "**.md"
+    paths-ignore: &documents
+      - "*.md"
+      - "docs/**"
       - "LICENSE"
-      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/**/*.md"
       - ".zed/**"
       - ".vscode/**"
       - ".helix/**"
   pull_request:
-    paths-ignore:
-      - "**.md"
-      - "LICENSE"
-      - ".github/ISSUE_TEMPLATE/**"
-      - ".zed/**"
-      - ".vscode/**"
-      - ".helix/**"
+    paths-ignore: *documents
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 # A newer push to the same branch replaces a run still in progress.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
   game:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          # Linux has the oldest Rust that the README promises, Windows the newest.
+          - { os: ubuntu-latest, rust: "1.101" }
+          - { os: windows-latest, rust: stable }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    # No cache: the game has no crates, so there is nothing to keep.
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ matrix.rust }}
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --check
+        if: runner.os == 'Linux'
       - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
-
-  # The README promises Rust 1.88. Make sure the game still builds on it.
-  msrv:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.88
-      - uses: Swatinem/rust-cache@v2
       - run: cargo test

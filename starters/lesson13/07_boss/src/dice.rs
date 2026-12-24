@@ -1,4 +1,4 @@
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Die {
@@ -6,7 +6,6 @@ pub struct Die {
 }
 
 impl Die {
-    /// A die needs at least 2 sides.
     pub fn new(sides: u32) -> Option<Die> {
         todo!()
     }
@@ -15,7 +14,6 @@ impl Die {
         self.sides
     }
 
-    /// A number from 1 to `sides`.
     pub fn roll(&self, rng: &mut impl Rng) -> u32 {
         todo!()
     }

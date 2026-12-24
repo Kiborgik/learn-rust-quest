@@ -1,69 +1,89 @@
-# Lesson 6 · The Merchant's Bazaar 🛒
+# 6 · The Merchant's Bazaar
 
-> `Vec`, `String` (again), `HashMap`, sets, and the B-tree versions.
-
-## Vec
+Cheat sheet for lists, maps, sets and text.
 
 ```rust
 let mut v = vec![1, 2, 3];
 v.push(4);
-let last = v.pop();          // Option<i32>
-let x = v[0];                // panics if out of range
-let y = v.get(10);           // Option<&i32>
-for n in &v {}               // read
-for n in &mut v { *n += 1 }  // modify
-for n in v {}                // consume
+let last = v.pop();
+let first = v[0];
+let far = v.get(10);
+println!("{last:?} {first} {far:?}");
 ```
 
-## String
+`v[10]` and `v.remove(10)` panic. `v.get(10)` and `v.try_remove(10)` give `None`.
 
-```rust
-let mut s = String::from("crab");
-s.push_str("cake"); s.push('!');
-s.len();                // BYTES
-s.chars().count();      // characters
-s.chars().next();       // first char (Option<char>)
-for w in s.split_whitespace() {}
-```
+| You write | It does |
+|---|---|
+| `v.insert(0, x)`, `v.extend([4, 5])` | adds at a place, adds many |
+| `v.push_mut(x)` | adds, and lends you the new item |
+| `v.sort()`, `v.reverse()`, `v.swap(0, 2)` | changes the order |
+| `v.get_disjoint_mut([0, 2])` | lends you two items at once, to change both |
+| `v.truncate(3)`, `v.clear()` | keeps the first three, keeps nothing |
 
-There is no `s[i]`, because UTF-8 characters vary in size.
+| Loop | `n` is | Afterwards |
+|---|---|---|
+| `for n in &v` | `&i32`, read | `v` is unchanged |
+| `for n in &mut v` | `&mut i32`, write with `*n += 1` | `v` is changed |
+| `for n in v` | `i32`, yours | `v` is gone |
 
-## HashMap and friends
+## Which collection?
+
+| You need | Take |
+|---|---|
+| a list | `Vec<T>` |
+| look up by key, fast | `HashMap<K, V>` |
+| look up by key, sorted | `BTreeMap<K, V>` |
+| no duplicates | `HashSet<T>` |
+| no duplicates, sorted | `BTreeSet<T>` |
+| add and remove at both ends | `VecDeque<T>` |
+
+## Maps
 
 ```rust
 use std::collections::HashMap;
-let mut m: HashMap<String, u32> = HashMap::new();
-m.insert(String::from("a"), 1);
-m.get("a");                              // Option<&u32>
-*m.entry(String::from("b")).or_insert(0) += 1;  // count / upsert
-if let Some(v) = m.get_mut("a") { *v += 1; }
+
+let mut stock: HashMap<String, u32> = HashMap::new();
+stock.insert(String::from("apple"), 1);
+*stock.entry(String::from("bread")).or_insert(0) += 1;
+if let Some(count) = stock.get_mut("apple") {
+    *count += 1;
+}
+println!("{:?} {:?}", stock.get("apple"), stock.get("pear"));
 ```
 
-| Need | Type |
+The order of a `HashMap` is random and changes on every run.
+
+## Text
+
+| You write | You get |
 |---|---|
-| ordered list | `Vec<T>` |
-| key → value, fast | `HashMap<K, V>` |
-| key → value, sorted | `BTreeMap<K, V>` |
-| unique values | `HashSet<T>` |
-| unique and sorted | `BTreeSet<T>` |
-| queue / deque | `VecDeque<T>` |
+| `s.push_str("ab")`, `s.push('c')` | longer text |
+| `s.len()` | bytes |
+| `s.chars().count()` | characters |
+| `s.chars().next()` | the first one, as an `Option` |
+| `s.split_whitespace()`, `s.split(',')` | the parts |
+| `parts.join(", ")` | one text again |
+| `s.trim()` | no spaces at the ends |
+| `s.split_once('=')` | the two parts, as an `Option` |
+| `s.strip_prefix("Sir ")` | the rest, or `None` |
+| `s.strip_circumfix('[', ']')` | what is inside the brackets, or `None` |
+| `s.trim_prefix('+')` | the rest, or all of it |
 
-## Coming from other languages
+There is no `s[0]`: a character can be 1 to 4 bytes long.
 
-- `Vec<T>` holds **one type**. For mixed values, use an enum (lesson 5) or trait objects (lesson 8).
-- **HashMap order is random.** Never depend on it, and use `BTreeMap` for sorted output.
-- Indexing out of bounds **panics**, but it's never undefined behaviour. Use `.get()` when an index might be missing.
-- The borrow checker prevents changing a collection while you hold references into it. This is the bug class Java reports as `ConcurrentModificationException`.
-- Sneak peek: `v.iter().map(|x| x * 2).filter(...).collect()` arrives in lesson 9.
+## Formatting
 
-## 🎮 Controls
-
-| Key | Action |
+| You write | You get |
 |---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's file back to its starting state (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+| `{:<8}` `{:>8}` `{:^8}` | left, right or centered, 8 wide |
+| `{:.2}` | two digits after the dot |
+| `{price:>8.2}` | both, with a name |
+| `{:03}` | zeros in front |
+| `{:#x}` `{:08b}` | hexadecimal, binary |
+
+## If you know another language
+
+- A `Vec` holds **one** type. For a mix, use an `enum`.
+- An index that is out of range panics. It never reads somebody else's memory.
+- You can't change a list while you hold a reference into it. Java throws a `ConcurrentModificationException` for this, C++ corrupts memory.

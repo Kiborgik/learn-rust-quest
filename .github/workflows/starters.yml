@@ -1,33 +1,29 @@
 name: Starters
 
-# Checks that every starter fails as shipped, the way the game checks it.
-# Slow (it builds every quest and its crates), so it only runs when the
-# exercises or the code that checks them change, once a week (new crate
-# releases), or by hand.
+# Wins every quest with its solution, and builds every example in the texts.
+# This is slow, so it only runs when the content or the code that checks it
+# changes, once a week with the newest crates, or by hand.
 
 on:
   push:
     branches: [main]
-    paths:
+    paths: &content
       - "starters/**"
-      - "src/lessons/**"
-      - "src/exercises.rs"
-      - "src/runner.rs"
-      - "src/workspace.rs"
+      - "src/check/**"
+      - "src/files/**"
+      - "src/world/**"
+      - "src/ansi.rs"
+      - "src/lex.rs"
       - "Cargo.toml"
       - ".github/workflows/starters.yml"
   pull_request:
-    paths:
-      - "starters/**"
-      - "src/lessons/**"
-      - "src/exercises.rs"
-      - "src/runner.rs"
-      - "src/workspace.rs"
-      - "Cargo.toml"
-      - ".github/workflows/starters.yml"
+    paths: *content
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 # A newer push to the same branch replaces a run still in progress.
 concurrency:
@@ -35,23 +31,27 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CARGO_TERM_COLOR: always
-  # No debug info for the quest builds: faster, and the cache is half the size.
+  # No debug info for the quests: they build faster, and the cache is smaller.
   CARGO_PROFILE_DEV_DEBUG: "0"
-  CARGO_PROFILE_TEST_DEBUG: "0"
 
 jobs:
   starters:
     strategy:
       fail-fast: false
       matrix:
-        # Linux on pushes; all three systems on the weekly and manual runs.
-        os: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest"]') }}
+        # Linux on pushes. Windows too, once a week and by hand.
+        os: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
+      # Only the quests use crates, and the test builds them in this workspace.
+      # Without `workspaces`, the action empties all of target/ before it saves.
+      # Its log says once that the folder is missing. That is fine.
       - uses: Swatinem/rust-cache@v2
         with:
-          cache-directories: target/starters
+          workspaces: target/test-home/exercises
+          key: ${{ hashFiles('starters/crates.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test -- --ignored

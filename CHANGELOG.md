@@ -1,5 +1,74 @@
 # Changelog
 
+## 0.5.0
+
+Run `rustup update`, `git pull` and `cargo run` to update. Your progress stays, and
+everything you solved stays solved.
+
+### New Features
+
+- Five new regions: The Mimic Vault (writing tests), The Labyrinth (algorithms),
+  The Flooded Cellars (files and streams), The Weigh House (fast and light
+  programs) and The Last Dungeon.
+- The Last Dungeon is a super quest. You write a whole dungeon game, from the map
+  to the save file, and then you play it.
+- 59 new quests in all. Old regions got some too, about const generics, database
+  rules, timeouts, clean shutdown, a web client of your own and a server that you
+  open in your browser.
+- Every boss has a fight of its own: a duel, a chase, a detective case, a storm,
+  an opening night with 40 guests. The HP bar shows how good your code is.
+- Every quest has a solution. Type `s` to see it, after the last hint or after you
+  win. A test wins every quest with it, so we know that every quest can be won.
+- Old quiz questions come back after some days, so that you don't forget the
+  answers.
+- The common compiler errors have a card. It says what the error means and what you
+  can do.
+- New commands: `go`, `skip`, `brief`, `why`, `solution`, `beasts` and `echo`. From
+  the terminal: `cargo run -- go 9`, `cargo run -- check 3-2`, and `--home=DIR` for
+  a second save.
+
+### Improvements
+
+- All texts are new, in simple English. Every quest starts with a short lesson, an
+  example and a clear task. The code files have no comments anymore, only code.
+- Hints are free. Before, a hint cost half of the XP. A win without a hint gives you
+  extra XP, and you can win a quest again without one.
+- Quizzes ask why something happens.
+- The topics come in a better order. The map shows the way.
+- You learn today's Rust. The lessons know Rust 1.101 and edition 2024: two `&mut`
+  into one list, changing a list in place, `use<'a>`, `#[expect]`, trait upcasting,
+  the type `!`, `assert_matches!` and many small helpers.
+- 26 ranks up to the last regions, a trophy for each act, and torches that save
+  your streak when you miss a day. Your rank may have a new name, your XP stays.
+- An update removes old quest files, unless you changed them.
+
+### Bug Fixes
+
+- Saving any file of a quest starts a check. Before, the game watched only one file.
+- The trophies for the first try work now. Before, the check at the start already
+  counted as a try.
+- If you close the game during a quiz, the quiz comes back the next time.
+- If the game stops while it saves, your progress is not lost anymore.
+- In quest 29-3, the call to `abs` in C was wrong for the smallest number.
+
+### Breaking Changes
+
+- The game needs Rust 1.101. Before, it was 1.88.
+- Your streak needs one win a day, or one right answer to an old question. Before,
+  it was enough to start the game.
+
+### Dependencies
+
+- All crates of the quests are on their newest versions, among them rand 0.10,
+  itertools 0.16, reqwest 0.13, sqlx 0.9, toml 1 and rstest 0.29.
+
+### Other Changes
+
+- Quests are Markdown now. You can add one without touching the game's code.
+- Region 26 is one project that grows over six quests. It was six copies before.
+- The checks on GitHub have no double jobs anymore, and they cache the crates of
+  the quests.
+
 ## 0.2.0
 
 Run `git pull` and `cargo run` to update.

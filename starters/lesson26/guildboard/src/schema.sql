@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS quests (
+    id     INTEGER PRIMARY KEY,
+    title  TEXT NOT NULL,
+    reward INTEGER NOT NULL,
+    done   BOOLEAN NOT NULL DEFAULT FALSE
+);

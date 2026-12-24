@@ -1,71 +1,62 @@
-# Lesson 23 · The Raven Post 🐦
+# 23 · The Raven Post
 
-> HTTP clients with `reqwest`.
+Cheat sheet for asking a server with `reqwest`.
 
 ```toml
-# default features include TLS (https)
-reqwest = { version = "0.12", features = ["json"] }
+[dependencies]
+reqwest = { version = "0.13", features = ["json", "query"] }
 tokio = { version = "1", features = ["full"] }
 ```
 
-(The quests turn TLS off to build faster; they only talk to a local test
-server.)
+```rust,no_run
+use serde::{Deserialize, Serialize};
+use std::time::Duration;
 
-```rust
-let client = reqwest::Client::builder()
-    .timeout(Duration::from_secs(5))
-    .build()?;
+#[derive(Serialize)]
+struct NewHero {
+    name: String,
+}
 
-let heroes: Vec<Hero> = client
-    .get(format!("{base}/heroes"))
-    .query(&[("class", "mage")])
-    .bearer_auth(token)
-    .send().await?
-    .error_for_status()?          // 4xx/5xx → Err
-    .json().await?;
+#[derive(Deserialize)]
+struct Hero {
+    id: u32,
+}
 
-let created: Hero = client
-    .post(url)
-    .json(&new_hero)
-    .send().await?
-    .json().await?;
+#[tokio::main]
+async fn main() -> Result<(), reqwest::Error> {
+    let client = reqwest::Client::builder().timeout(Duration::from_secs(5)).build()?;
+    let mages: Vec<Hero> = client
+        .get("https://guild.example/heroes")
+        .query(&[("class", "mage")])
+        .bearer_auth("my-key")
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    let hero = NewHero { name: "Ferris".into() };
+    let new: Hero = client.post("https://guild.example/heroes").json(&hero).send().await?.json().await?;
+    println!("{} mages, new id {}", mages.len(), new.id);
+    Ok(())
+}
 ```
 
-## Checklist for real clients
+## A good client
 
 | Habit | How |
 |---|---|
-| one Client, reused | create once, clone (cheap) or share |
-| timeouts | `Client::builder().timeout(..)` |
-| check status | `error_for_status()` or `status()` |
-| 404 as "not found" | map to `Ok(None)` |
-| retry only safe calls | GET with backoff on 503 / timeouts |
-| typed data | serde structs, not `Value` |
-| context on errors | `anyhow::Context` |
+| one `Client` for everything | it keeps connections open |
+| never wait forever | `.timeout(...)` |
+| look at the status | `error_for_status()`, or `status()` |
+| 404 often means "nothing there" | `Ok(None)` |
+| ask again only when it's safe | `GET` on a 503, with a pause. Never a payment |
+| types, not raw JSON | `#[derive(Deserialize)]` |
+| say what you were doing | `.context("listing heroes")` |
 
-## Testing clients
+## In tests
 
-Never hit the real internet in tests. Run a local server (these quests
-use a tiny one in `mock.rs`; crates like `wiremock` or `httpmock` do it
-properly) and point the client at it.
+Don't use the real internet. Start a small server on your own PC, like `mock.rs` here. The crates `wiremock` and `httpmock` do this, too.
 
-## Coming from other languages
+## If you know another language
 
-| Elsewhere | reqwest |
-|---|---|
-| `fetch(url).then(r => r.json())` | `client.get(url).send().await?.json().await?` |
-| Python requests | similar API, async, typed |
-| `HttpClient` (C#/Java) | `Client` (pool + settings) |
-| `raise_for_status()` | `error_for_status()` |
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+`fetch(url).then(r => r.json())` is `client.get(url).send().await?.json().await?`, and the result has a type.

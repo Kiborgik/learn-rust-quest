@@ -1,88 +1,70 @@
-# Lesson 3 · The Bridge of Ownership 🌉
+# 3 · The Bridge of Ownership
 
-> Rust's big idea: memory safety without a garbage collector.
+Cheat sheet for moves, borrows, `String` and slices. This is the hardest part of Rust. Give yourself a few days.
 
-## Stack vs heap (30-second version)
+## Three rules
 
-- **Stack**: fixed-size values (`i32`, `bool`, `(u8, char)`, ...). Copying them is cheap.
-- **Heap**: growable data (`String`, `Vec`, ...). A small handle on the stack points to it.
-
-Someone has to free heap memory, exactly once. Rust decides who, at compile time.
-
-## The three rules
-
-1. Each value has **one owner**.
-2. Ownership can be **moved**.
-3. When the owner goes out of scope, the value is **dropped**.
+1. Every value has one owner.
+2. `let b = a;` and calling a function **move** the value to a new owner.
+3. When the owner goes away, Rust frees the value.
 
 ```rust
 let a = String::from("sword");
-let b = a;            // move: `a` is now unusable
-// println!("{a}");   // ✘ borrow of moved value
+let b = a.clone();
+let c = a;
+println!("{b} {c}");
 ```
 
-## Copy vs Clone
+After `let c = a;` the variable `a` can't be used. `b` is a real copy.
 
-```rust
-let x = 5;  let y = x;               // i32 is Copy: both usable
-let s = String::from("hi");
-let t = s.clone();                    // explicit deep copy
-```
+Small values (numbers, `bool`, `char`, and tuples or arrays of them) are copied instead of moved.
 
-## Borrowing
+## Who can do what
 
-```rust
-fn len(s: &str) -> usize { s.len() }           // shared borrow: read
-fn grow(s: &mut String) { s.push('!'); }       // mutable borrow: write
+| You hold | Read | Write | Give away |
+|---|---|---|---|
+| the owner `x` | yes | with `mut` | yes |
+| `&x` | yes | no | no |
+| `&mut x` | yes | yes | no |
 
-let mut s = String::from("hey");
-len(&s);
-grow(&mut s);
-```
+While a `&x` is in use, nobody can write to `x`. While a `&mut x` is in use, nobody else can touch `x` at all. A borrow ends at its **last use**, not at the `}`.
 
-**At any time: many `&T` OR one `&mut T`.** A borrow ends at its last use.
+## Which parameter?
 
-## `String` vs `&str`
+| The function... | Takes |
+|---|---|
+| only reads text | `&str` |
+| only reads a list | `&[T]` |
+| changes it for the caller | `&mut T` |
+| keeps it or uses it up | `T` |
+
+## String and &str
 
 | | `String` | `&str` |
 |---|---|---|
-| Owns data | yes | no (borrowed view) |
-| Growable | yes | no |
-| Literal `"hi"` | no | yes |
-| Use as a parameter | rarely | ✅ preferred |
-| Return new text | ✅ | no |
+| Owns its text | yes | no, it is a view |
+| Can grow | yes | no |
+| `"hi"` in the code | no | yes |
 
-Conversions: `"x".to_string()`, `String::from("x")`, `&my_string` → `&str`.
+`"hi".to_string()` and `String::from("hi")` make a `String`. `&my_string` works as a `&str`.
 
 ## Slices
 
 ```rust
-let s = String::from("hello world");
-let w = &s[0..5];           // "hello" (BYTE indexes!)
-let a = [1, 2, 3, 4];
-let mid: &[i32] = &a[1..3]; // [2, 3]
+let text = String::from("hello world");
+let word = &text[0..5];
+let loot = [10, 20, 30, 40];
+let middle: &[i32] = &loot[1..3];
+println!("{word} {middle:?}");
 ```
 
-## Coming from other languages
+Text is cut at **byte** positions. Cutting through a `🦀` panics. `&text[..text.floor_char_boundary(10)]` is always safe.
 
-| Language | What `b = a` means | Rust |
-|---|---|---|
-| Java / C# / Python / JS | two references to one object | **move**: one owner |
-| C++ | copy constructor | move; copy only via `.clone()` |
-| Go | copy of the header, shared backing data | move |
+## If you know another language
 
-- There are no null references, and no dangling pointers in safe Rust.
-- "Fighting the borrow checker" usually means two parts of the code want to change the same thing at once. Restructure: shorten borrows, return values, or pass `&mut` down.
-- `.clone()` is fine while learning. Optimize later.
-
-## 🎮 Controls
-
-| Key | Action |
+| There, `b = a` | In Rust |
 |---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's file back to its starting state (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+| Java, C#, Python, JS: two names for one object | a move, only `b` works |
+| C++: a full copy | a move, a copy needs `.clone()` |
+
+If you get an error from the borrow checker, two places often want to change the same value. Make the borrows shorter, or return a result. While you learn, a `.clone()` is fine.

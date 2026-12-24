@@ -1,17 +1,12 @@
-# Lesson 17 · The Town Square 📣
+# 17 · The Town Square
 
-> Command-line apps with `clap`, and how to keep them testable.
-
-```toml
-clap = { version = "4", features = ["derive"] }
-```
+Cheat sheet for command line tools with `clap`.
 
 ```rust
 use clap::{Parser, Subcommand, ValueEnum};
 
-/// Track your inventory              ← about (shown in --help)
 #[derive(Parser)]
-#[command(version, about)]
+#[command(version, about = "Keeps track of your things")]
 struct Cli {
     #[arg(short, long)]
     verbose: bool,
@@ -21,12 +16,10 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Add an item
     Add {
         item: String,
-        qty: u32,
-        #[arg(long, default_value_t = 0)]
-        price: u32,
+        #[arg(help = "How many")]
+        amount: u32,
     },
     List {
         #[arg(long, value_enum, default_value_t = Sort::Name)]
@@ -34,56 +27,45 @@ enum Command {
     },
 }
 
-#[derive(ValueEnum, Clone)]
-enum Sort { Name, Qty }
+#[derive(Clone, ValueEnum)]
+enum Sort {
+    Name,
+    Amount,
+}
+# fn main() {
+let cli = Cli::try_parse_from(["bag", "-v", "add", "rope", "3"]).unwrap();
+assert!(cli.verbose && matches!(cli.command, Command::Add { amount: 3, .. }));
+# }
 ```
 
-| Field type | Argument |
+| The field | On the command line |
 |---|---|
-| `String` (no `#[arg]`) | required positional |
-| `bool` + `#[arg(long)]` | flag |
-| `Option<T>` | optional |
-| `Vec<T>` | repeatable |
-| `#[arg(default_value_t = x)]` | has a default |
-| `value_parser!(u8).range(1..=10)` | range check |
+| `String`, no `#[arg]` | required, by position |
+| `bool` with `#[arg(long)]` | a switch, `--verbose` |
+| `Option<T>` | may be missing |
+| `Vec<T>` | can be there several times |
+| `default_value_t = 1` | 1, if the user writes nothing |
+| `value_parser = clap::value_parser!(u8).range(1..=9)` | only 1 to 9 |
 
-## Testable CLIs
+`clap` makes `--help`, `--version` and good error messages for you. A `///` comment above a field is also a help text.
+
+## Keep it testable
 
 ```rust
-fn main() -> anyhow::Result<()> {
-    // real args, exits on --help
-    let cli = Cli::parse();
-    run(cli, &mut std::io::stdout().lock())
+use std::io::Write;
+
+fn run(name: &str, out: &mut impl Write) -> std::io::Result<()> {
+    writeln!(out, "Hi, {name}!")
 }
-
-fn run(
-    cli: Cli,
-    out: &mut impl std::io::Write,
-) -> anyhow::Result<()> { ... }
-
-// test:
-let cli = Cli::try_parse_from(["tool", "add", "rope", "3"])?;
-let mut buf = Vec::new();
-run(cli, &mut buf)?;
+# fn main() {
+let mut page = Vec::new();
+run("Ferris", &mut page).unwrap();
+assert_eq!(page, b"Hi, Ferris!\n");
+# }
 ```
 
-Keep file and terminal I/O in `main`. Everything else gets plain values.
+`main` reads the real arguments and files. All other functions get normal values and write to `out`.
 
-## Coming from other languages
+## If you know another language
 
-- Like Python's argparse/click or .NET System.CommandLine, but the types
-  ARE the spec: a `u32` field rejects "lots" for you.
-- `--help`, `--version`, error messages and suggestions ("did you mean")
-  come for free.
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+It is like `argparse` or `click` in Python, but the rules come from your types. If a field is a `u32`, the user can't write "lots".

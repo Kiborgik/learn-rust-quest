@@ -1,74 +1,84 @@
-# Lesson 10 · The Timeless Library 📚
+# 10 · The Timeless Library
 
-> Lifetimes: proving that references never outlive their data.
+Cheat sheet for lifetimes: how Rust knows that a reference doesn't live longer than its value.
 
-> 💡 **Lifetimes don't change how long things live. They describe it.**
-> Annotations are claims that the compiler checks. They never extend or shorten anything.
+**A lifetime never changes how long something lives.** It only describes it, and the compiler checks the description.
 
-## Why
-
-```rust
+```rust,compile_fail
 let r;
-{ let x = 5; r = &x; }   // ✘ x does not live long enough
+{
+    let x = 5;
+    r = &x;
+}
 println!("{r}");
 ```
 
-## Annotations
+`x` is gone at the `}`, but `r` is still used after it.
+
+## Say where the result comes from
 
 ```rust
 fn longer<'a>(a: &'a str, b: &'a str) -> &'a str {
     if a.len() >= b.len() { a } else { b }
 }
-// "the result lives as long as BOTH inputs"
 
-fn first_of<'a>(a: &'a str, _b: &str) -> &'a str { a }
-// "the result only depends on a"
+fn first<'a>(a: &'a str, _b: &str) -> &'a str {
+    a
+}
+# fn main() { assert_eq!(longer("ab", "c"), first("ab", "x")); }
 ```
 
-## Elision rules (when you can skip annotations)
+`longer` may return either one, so the result needs both to be alive. `first` only ever needs `a`.
 
-| # | Rule | Example |
-|---|---|---|
-| 1 | each reference input gets its own lifetime | `fn f(a: &str, b: &str)` |
-| 2 | exactly one input lifetime → the output gets it | `fn first(s: &str) -> &str` |
-| 3 | `&self` present → the output gets self's lifetime | `fn name(&self) -> &str` |
+## When you can leave it out
 
-If the rules can't decide, write the lifetimes yourself.
+1. There is only one reference in the arguments. Then the result borrows from it.
+2. There is a `&self`. Then the result borrows from `self`.
 
-## Structs holding references
+In all other cases, you have to write it.
+
+## A struct that borrows
 
 ```rust
-struct Excerpt<'a> { text: &'a str }
-
-impl<'a> Excerpt<'a> {
-    // tied to the source, not to self
-    fn text(&self) -> &'a str { self.text }
+struct Quote<'a> {
+    text: &'a str,
 }
-fn make(src: &str) -> Excerpt<'_> { Excerpt { text: &src[..5] } }
+
+impl<'a> Quote<'a> {
+    fn text(&self) -> &'a str {
+        self.text
+    }
+}
+
+fn first_ten(book: &str) -> Quote<'_> {
+    Quote { text: &book[..10] }
+}
+# fn main() { assert_eq!(first_ten("0123456789abc").text(), "0123456789"); }
 ```
 
-## `'static`
+## When you return `impl Trait`
 
-| Form | Meaning |
+The result borrows from **every** reference in the arguments. If this is too much, write which ones it needs:
+
+```rust
+fn longer<'t>(text: &'t str, min: &usize) -> impl Iterator<Item = &'t str> + use<'t> {
+    let min = *min;
+    text.split(' ').filter(move |word| word.len() > min)
+}
+# fn main() { let text = String::from("be brave"); let hits = { let min = 3; longer(&text, &min) }; assert_eq!(hits.count(), 1); }
+```
+
+`use<>` means that it borrows from none of them.
+
+## 'static
+
+| You see | It means |
 |---|---|
-| `&'static str` | a reference valid for the whole program (literals, statics) |
-| `T: 'static` | T holds no short-lived borrows (all owned types qualify) |
+| `&'static str` | a reference that is good until the program ends, like text in quotes |
+| `T: 'static` | `T` borrows nothing that could go away. A `String` is fine |
 
-## Coming from other languages
+## If you know another language
 
-- C/C++: lifetimes are the compiler checking what you used to track in your head and in comments.
-- GC languages: the GC keeps objects alive as long as they're referenced. Rust instead **rejects** references that might outlive their owner.
-- Stuck? Ask "what does this output borrow from?" Or just return an owned type (`String`, `Vec`): a clone is cheap compared to your time.
-- Lifetimes on structs are an advanced tool. Most application structs own their data.
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's file back to its starting state (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+- In C you have to remember this yourself. In Rust the compiler checks it.
+- A garbage collector keeps a value alive while there is a reference to it. Rust gives you an error if the reference lives longer than the value.
+- If you have a problem, ask: "What does my result borrow from?" Or return a `String`. One copy is cheaper than an hour of your time.

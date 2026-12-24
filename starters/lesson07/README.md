@@ -1,83 +1,82 @@
-# Lesson 7 · The Fortress of Failure 🏯
+# 7 · The Fortress of Failure
 
-> `panic!`, `Result`, `?`, combinators, custom errors and `From`.
+Cheat sheet for `panic!`, `Result`, `?` and your own error types.
 
-## Two kinds of errors
+| What went wrong | Use |
+|---|---|
+| a bug, something that can never happen | `panic!`, `expect` |
+| something normal: bad input, a missing file | `Result` |
 
-| | Tool | Example |
-|---|---|---|
-| Bug / impossible state | `panic!`, `unwrap`, `expect` | broken invariant |
-| Expected failure | `Result<T, E>` | bad input, missing file |
-
-## Result and `?`
+A function that never returns has the type `!`: `fn give_up(why: &str) -> !`. You can call it in a place where Rust needs a value of any type.
 
 ```rust
+use std::num::ParseIntError;
+
 fn add(a: &str, b: &str) -> Result<u32, ParseIntError> {
-    // Err → return early (converted with From)
-    let x: u32 = a.parse()?;
-    let y: u32 = b.parse()?;
-    Ok(x + y)
+    let a: u32 = a.parse()?;
+    let b: u32 = b.parse()?;
+    Ok(a + b)
 }
+# fn main() { assert_eq!(add("1", "2"), Ok(3)); assert!(add("1", "x").is_err()); }
 ```
 
-`?` works on `Option` too, inside functions returning `Option`.
+`?` takes the value out of an `Ok`, or leaves the function with the `Err`. It works on `Option` too, in a function that returns an `Option`.
 
-## Combinators cheat sheet
+## Helpers instead of match
 
 | Method | Does |
 |---|---|
-| `map(f)` | transform the success value |
-| `map_err(f)` | transform the error |
-| `and_then(f)` | chain a step that can fail |
-| `ok_or(e)` / `ok_or_else(f)` | Option → Result |
-| `ok()` | Result → Option |
-| `unwrap_or(d)` / `unwrap_or_default()` | fallback value |
-| `is_ok()` / `is_some()` | bool checks |
+| `map(f)` | changes the value inside |
+| `map_err(f)` | changes the error |
+| `and_then(f)` | next step, which may fail as well |
+| `ok_or(e)` | `Option` to `Result` |
+| `(n > 0).ok_or(e)` | `bool` to `Result` |
+| `ok()` | `Result` to `Option` |
+| `unwrap_or(x)`, `unwrap_or_default()` | the value, or a default |
+| `map_or(x, f)`, `map_or_default(f)` | `map` and a default in one step |
+| `is_some_and(f)`, `is_ok_and(f)` | is there a value, and does it fit? |
+| `is_none_or(f)` | is there none, or does it fit? |
+| `flatten()` | `Some(Some(x))` becomes `Some(x)` |
 
-## Custom errors
+## Your own error type
 
 ```rust
-#[derive(Debug)]
-enum AppError { NotFound, Bad(ParseIntError) }
+use std::fmt;
+use std::num::ParseIntError;
 
-impl fmt::Display for AppError {
+#[derive(Debug)]
+enum LoadError {
+    Empty,
+    BadNumber(ParseIntError),
+}
+
+impl fmt::Display for LoadError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            AppError::NotFound => write!(f, "not found"),
-            AppError::Bad(e) => write!(f, "bad number: {e}"),
+            LoadError::Empty => write!(f, "the file is empty"),
+            LoadError::BadNumber(e) => write!(f, "bad number: {e}"),
         }
     }
 }
-impl std::error::Error for AppError {}
-impl From<ParseIntError> for AppError {
-    fn from(e: ParseIntError) -> Self { AppError::Bad(e) }
+
+impl std::error::Error for LoadError {}
+
+impl From<ParseIntError> for LoadError {
+    fn from(e: ParseIntError) -> Self {
+        LoadError::BadNumber(e)
+    }
 }
+# fn main() { let e: LoadError = "x".parse::<u32>().unwrap_err().into(); println!("{e} {}", LoadError::Empty); }
 ```
 
-For applications and scripts: `fn main() -> Result<(), Box<dyn Error>>`.
-In real projects, the `thiserror` crate (for libraries) and `anyhow` (for apps) remove most of this boilerplate.
+With this `From`, `?` turns a `ParseIntError` into a `LoadError`. In small programs, `Box<dyn std::error::Error>` takes any error.
 
-## Coming from other languages
+## If you know another language
 
-| Elsewhere | Rust |
+| There | In Rust |
 |---|---|
-| `throw` / `try` / `catch` | `return Err(..)` / `?` / `match` |
-| checked exceptions | the `Result` type in the signature |
-| Go `if err != nil { return err }` | `?` |
-| `NullPointerException` | `Option` + `unwrap` (explicit, greppable) |
+| `throw`, `try`, `catch` | `return Err(...)`, `?`, `match` |
+| Go: `if err != nil { return err }` | `?` |
+| `NullPointerException` | `Option`, or a visible `unwrap()` |
 
-- There are no exceptions: control flow is always visible.
-- Searching for `unwrap()` finds every place your program might crash.
-- `#[must_use]` on `Result` means ignoring one triggers a warning.
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's file back to its starting state (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+Search a project for `unwrap()` and you see every place where it could crash.

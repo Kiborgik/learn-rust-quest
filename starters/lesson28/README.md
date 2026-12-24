@@ -1,57 +1,42 @@
-# Lesson 28 · The Tribunal ⚖️
+# 28 · The Tribunal
 
-> Testing tools: table tests, property tests, snapshots, fakes and mocks.
+Cheat sheet for four testing tools.
 
 ```toml
-[dev-dependencies]   # tests only, never in your release build
-rstest = "0.28"
+[dev-dependencies]
+rstest = "0.29"
 proptest = "1"
 insta = "1"
 mockall = "0.15"
 ```
 
-## Pick the right tool
+They are only for tests, and not part of your finished program.
 
-| Tool | Use it for | Looks like |
+| You want | Use | It looks like |
 |---|---|---|
-| `#[test]` | most things | `assert_eq!(f(2), 4)` |
-| `rstest` | many cases of one test, shared setup | `#[case(99, Bronze)]`, `#[fixture]` |
-| `proptest` | rules true for all inputs | `fn p(x in 0..100u32) { prop_assert!(..) }` |
-| `insta` | big or formatted output | `assert_snapshot!(out, @"...")` |
-| trait + fake | time, randomness, IO | `Inn::new(FakeClock)` |
-| `mockall` | checking calls to a dependency | `expect_withdraw().times(1)` |
-| `criterion` | benchmarks (`cargo bench`) | `c.bench_function("sort", ..)` |
+| to check one thing | `#[test]` | `assert_eq!(f(2), 4)` |
+| the same test with many values | `rstest` | `#[case(99, Rank::Bronze)]` |
+| a rule for **all** values | `proptest` | `fn p(x in 0..100_u32) { prop_assert!(...) }` |
+| to check a long text | `insta` | `assert_snapshot!(text, @"...")` |
+| to control the time, random numbers or the network | a trait and a fake | `Inn::new(FakeClock::default())` |
+| to check which calls happened, and how often | `mockall` | `bank.expect_pay().times(1)` |
 
-## Habits
+## Good habits
 
-- Test edges: 0, 1, empty, max, and both sides of every boundary.
-- Good properties: round trips, totals that don't change, ranges, "never
-  panics".
-- Inject what you can't control (clock, RNG, network) behind a trait.
-- Mock only calls that matter. Over-mocked tests break on every refactor.
-- Snapshots: read the diff before you accept it. `cargo install
-  cargo-insta`, then `cargo insta review`.
-- `cargo test name_part` runs matching tests only; `-- --nocapture`
-  shows println output.
+- Test the **limits**: 0, 1, empty, the maximum, and both sides of every limit.
+- Good rules for `proptest`: if you do something and undo it, you get the old value. The sum stays the same. The result is in a range. Nothing panics.
+- If you can't control something, take it as an argument.
+- Only mock important calls. If you check every call, every small change breaks ten tests.
+- Read a snapshot before you accept it.
 
-## Coming from other languages
+## Useful commands
 
-| Elsewhere | Rust |
+| Command | Does |
 |---|---|
-| JUnit `@ParameterizedTest`, pytest `parametrize` | `rstest` `#[case]` |
-| pytest fixtures | `rstest` `#[fixture]` |
-| Hypothesis, QuickCheck, fast-check | `proptest` |
-| Jest snapshots | `insta` |
-| Mockito, Moq, unittest.mock | `mockall` (works on traits) |
+| `cargo test vault` | only tests with "vault" in their name |
+| `cargo test -- --no-capture` | shows what they print |
+| `cargo insta review` | shows you all changed snapshots (`cargo install cargo-insta`) |
 
-## 🎮 Controls
+## If you know another language
 
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+`rstest` is `parametrize` in pytest or `@ParameterizedTest` in JUnit. `proptest` is Hypothesis. `insta` is a Jest snapshot, and `mockall` is Mockito.

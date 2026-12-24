@@ -1,124 +1,101 @@
-//! The game loop: pick the next quest, play it, pay out, repeat.
-
+mod cards;
 mod commands;
-mod finish;
+mod input;
 mod play;
-mod quiz;
 pub mod reset;
+#[cfg(test)]
+mod tests;
+mod visit;
+mod win;
 
-use crate::exercises::{self, Exercise};
-use crate::progress::Progress;
+pub use input::Input;
+
+use crate::player::{Save, today};
+use crate::ui;
 use crate::view;
-use std::io::{self, BufRead};
-use std::sync::mpsc::{self, Receiver};
-use std::thread;
+use crate::world::{Quest, World};
 
 pub struct Game {
-    progress: Progress,
-    input: Receiver<String>,
-    first_run: bool,
-    session: Session,
-}
-
-/// What happened since the game was started, for the goodbye screen.
-#[derive(Default)]
-struct Session {
-    start_xp: u32,
-    start_done: usize,
-    /// Quests passed in a row without a hint.
+    world: &'static World,
+    save: Save,
+    started: Save,
+    input: Input,
     combo: u32,
+    first_run: bool,
 }
 
-impl Session {
-    fn starting_from(p: &Progress) -> Session {
-        Session {
-            start_xp: p.xp,
-            start_done: p.done.len(),
-            combo: 0,
-        }
-    }
-}
-
-/// What the player wants after a quest screen.
 enum Flow {
     Next,
+    Skip,
+    Go(&'static Quest),
     Quit,
 }
 
 impl Game {
-    pub fn new() -> Self {
-        // Read stdin on a background thread so the main loop can watch
-        // for file changes and keyboard commands at the same time.
-        let (tx, rx) = mpsc::channel();
-        thread::spawn(move || {
-            for line in io::stdin().lock().lines() {
-                let Ok(line) = line else { break };
-                if tx.send(line).is_err() {
-                    break;
-                }
-            }
-        });
-        let first_run = !Progress::exists();
-        let mut progress = Progress::load();
-        progress.touch_day();
-        progress.save();
-        let session = Session::starting_from(&progress);
-        Game {
-            progress,
-            input: rx,
-            first_run,
-            session,
-        }
+    pub fn new(world: &'static World, input: Input) -> Game {
+        let mut save = Save::load();
+        save.adopt_quizzes(today());
+        Game { world, started: save.clone(), save, input, combo: 0, first_run: !Save::exists() }
     }
 
-    /// `updated`: quests the start-up sync just refreshed, shown once
-    /// before the first quest so the player knows.
-    pub fn run(&mut self, updated: &[&Exercise]) {
-        if self.first_run && !self.welcome() {
-            return;
+    pub fn run(&mut self, start: Option<&'static Quest>, improved: &[&Quest]) {
+        if self.greet(improved).is_some() {
+            self.wander(start);
         }
-        if !updated.is_empty() && !self.first_run {
-            crate::ui::clear();
-            view::quests_updated(updated);
-            println!(
-                "\n  {}",
-                crate::ui::bold(crate::ui::green("Press Enter to continue."))
-            );
-            if self.input.recv().is_err() {
-                return;
-            }
+        self.store();
+        let quests = self.save.done.len().saturating_sub(self.started.done.len());
+        view::goodbye(quests, self.save.xp.saturating_sub(self.started.xp), &self.save);
+    }
+
+    fn greet(&mut self, improved: &[&Quest]) -> Option<()> {
+        ui::clear();
+        if self.first_run {
+            view::welcome();
+            commands::print_commands();
+            view::tips();
+            view::press_enter("to start");
+            self.input.line()?;
+            return Some(());
         }
-        // A streak achievement can unlock just by starting the game today.
-        self.check_achievements();
-        loop {
-            let next = exercises::all().find(|ex| !self.progress.done.contains(ex.id));
-            let Some(ex) = next else {
-                self.victory();
-                return;
+        if !improved.is_empty() {
+            view::improved_quests(improved);
+            view::press_enter("to go on");
+            self.input.line()?;
+        }
+        self.pay_awards();
+        if self.save.due_echoes(today()).is_empty() { Some(()) } else { self.echoes() }
+    }
+
+    fn wander(&mut self, start: Option<&'static Quest>) {
+        let mut next = start.or_else(|| self.save.upcoming(self.world, 0));
+        while let Some(quest) = next {
+            next = match self.play(quest) {
+                Flow::Next => self.save.upcoming(self.world, 0),
+                Flow::Skip => self.save.upcoming(self.world, 1),
+                Flow::Go(place) => Some(place),
+                Flow::Quit => return,
             };
-            if let Flow::Quit = self.play(ex) {
-                let p = &self.progress;
-                let quests = p.done.len().saturating_sub(self.session.start_done);
-                let xp = p.xp.saturating_sub(self.session.start_xp);
-                view::goodbye(quests, xp, p.streak);
-                return;
-            }
         }
+        self.fresh_page();
+        view::the_end();
+        view::map(self.world, &self.save, None);
+        view::what_next();
     }
 
-    /// First-run screen. Returns false if input was closed.
-    fn welcome(&mut self) -> bool {
-        view::welcome();
-        commands::print_commands();
-        view::welcome_tips();
-        self.input.recv().is_ok()
+    fn fresh_page(&self) {
+        ui::clear();
+        view::header(self.world, &self.save);
     }
 
-    fn victory(&mut self) {
-        crate::ui::clear();
-        view::header(&self.progress);
-        view::victory();
-        view::map(&self.progress);
-        view::next_steps();
+    fn start_over(&mut self, save: Save) {
+        self.started = save.clone();
+        self.save = save;
+        self.combo = 0;
+    }
+
+    fn store(&self) {
+        if let Err(problem) = self.save.store() {
+            ui::say(2, &format!("Your progress could not be saved: {problem}"), ui::red);
+        }
     }
 }

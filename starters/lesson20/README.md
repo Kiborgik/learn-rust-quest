@@ -1,81 +1,59 @@
-# Lesson 20 · The Clockwork Gate ⏳
+# 20 · The Hourglass Desert
 
-> What async really is, built from std only. After this, tokio is just a
-> very good version of what you wrote.
+Cheat sheet for how async works. You only need the standard library for this.
 
-## The Future trait
-
-```rust
+```rust,ignore
 trait Future {
     type Output;
-    fn poll(
-        self: Pin<&mut Self>,
-        cx: &mut Context,
-    ) -> Poll<Self::Output>;
+    fn poll(self: Pin<&mut Self>, cx: &mut Context) -> Poll<Self::Output>;
 }
-enum Poll<T> { Ready(T), Pending }
 ```
 
-- An executor calls `poll`.
-- `Pending` means "not yet". Before returning it, make sure `cx.waker()`
-  gets woken when progress is possible.
-- `wake()` means "poll me again".
-
-## async / await
+| Word | What it is |
+|---|---|
+| future | a value that comes later. It does nothing until you poll it |
+| `poll` | asks the future: are you ready? |
+| `Ready(value)` | the future is ready, and this is its value |
+| `Pending` | the future isn't ready yet, and it will call the waker |
+| waker | `wake()` means: poll this future again |
+| executor | polls the futures, and sleeps until a waker is called |
+| `Pin` | a promise that the value doesn't move in memory anymore |
 
 ```rust
-// returns impl Future<Output = u32>
-async fn dig(d: u32) -> u32 { d * 10 }
-let n = dig(1).await;                      // inside async code
-let fut = async move { x + 1 };            // async block
+use std::pin::Pin;
+
+async fn dig(depth: u32) -> u32 {
+    depth * 10
+}
+
+async fn trip() -> u32 {
+    let job: Pin<Box<dyn Future<Output = u32>>> = Box::pin(async { 5 });
+    dig(1).await + job.await
+}
+# fn main() {
+# let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+# assert_eq!(std::pin::pin!(trip()).poll(&mut cx), std::task::Poll::Ready(15));
+# }
 ```
 
-Futures are lazy: nothing runs until polled.
+## Good to know
 
-## Pin
+- A future does **nothing** until you poll it or `await` it.
+- If you drop a future, its work stops.
+- Different futures in one list need `Pin<Box<dyn Future<Output = T>>>`.
+- Use async if many jobs wait. Use threads or `rayon` if many cores calculate.
 
-Async futures can borrow their own data, so they must not move once
-polled. `Pin` guarantees that.
+## How a runtime works
 
-```rust
-// on the stack
-let f = std::pin::pin!(fut);
-// on the heap
-let f: Pin<Box<dyn Future<Output = u32>>> = Box::pin(fut);
-```
+1. A task is a future in a `Box`, together with a waker.
+2. A queue has all tasks that can go on.
+3. The loop takes a task from the queue and polls it once.
+4. The waker puts the task back into the queue.
 
-## A runtime in one paragraph
+## If you know another language
 
-Tasks are boxed futures. A queue holds tasks that are ready. The loop
-pops a task and polls it once. A task's waker puts it back in the queue.
-Real runtimes add I/O and timers that call `wake`.
-
-## Concurrency vs parallelism
-
-| | What | Tool |
-|---|---|---|
-| concurrency | many tasks interleaved, maybe on one thread | async |
-| parallelism | many cores at once | threads, rayon |
-
-Async shines when tasks mostly WAIT (network, disk, timers).
-
-## Coming from other languages
-
-| Elsewhere | Rust |
+| There | In Rust |
 |---|---|
-| JS Promise (starts running immediately) | future (lazy, needs polling) |
-| C# Task / Java CompletableFuture | future + an executor you choose |
-| built-in event loop (JS, Python asyncio) | pick a runtime: tokio, smol... |
-| `async () => {}` | `async \|\| {}` (Rust 1.85+) |
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+| a `Promise` in JavaScript starts at once | a future waits until you poll it |
+| the event loop is built in | you choose a runtime: `tokio`, `smol`... |
+| `async () => {}` | `async \|\| {}` |

@@ -1,83 +1,59 @@
-# Lesson 25 · The Archive 📚
+# 25 · The Deep Vault
 
-> Databases with `sqlx`, using SQLite in memory.
+Cheat sheet for databases with `sqlx`. You write SQL, Rust checks the types.
 
 ```toml
-# or "postgres", "mysql"
-sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite"] }
+[dependencies]
+sqlx = { version = "0.9", features = ["runtime-tokio", "sqlite"] }
 tokio = { version = "1", features = ["full"] }
 ```
 
 ```rust
-#[derive(FromRow)]
-// NULL → None
-struct Hero { id: i64, name: String, guild: Option<String> }
+use sqlx::FromRow;
+use sqlx::sqlite::SqlitePoolOptions;
 
-let pool = SqlitePoolOptions::new()
-    .connect("sqlite://guild.db?mode=rwc")
-    .await?;
-sqlx::migrate!().run(&pool).await?;
+#[derive(Debug, FromRow)]
+struct Hero {
+    id: i64,
+    name: String,
+    guild: Option<String>,
+}
 
-let hero = sqlx::query_as::<_, Hero>(
-    "SELECT id, name, guild FROM heroes WHERE id = ?",
-)
-.bind(id)
-.fetch_optional(&pool)
-.await?;
+#[tokio::main]
+async fn main() -> Result<(), sqlx::Error> {
+    let pool = SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await?;
+    sqlx::query("CREATE TABLE heroes (id INTEGER PRIMARY KEY, name TEXT NOT NULL, guild TEXT)").execute(&pool).await?;
 
-let mut tx = pool.begin().await?;
-sqlx::query("UPDATE ...").bind(..).execute(&mut *tx).await?;
-tx.commit().await?;                 // dropped without commit = rollback
+    let mut tx = pool.begin().await?;
+    sqlx::query("INSERT INTO heroes (name) VALUES (?)").bind("Ferris").execute(&mut *tx).await?;
+    tx.commit().await?;
+
+    let find = sqlx::query_as::<_, Hero>("SELECT id, name, guild FROM heroes WHERE name = ?");
+    println!("{:?}", find.bind("Ferris").fetch_optional(&pool).await?);
+    Ok(())
+}
 ```
 
-## Cheat sheet
-
-| Want | Use |
+| You want | Use |
 |---|---|
-| run, no rows back | `query(..).execute(&pool)` → `rows_affected()`, `last_insert_rowid()` |
-| one value | `query_scalar(..).fetch_one(&pool)` |
-| typed rows | `query_as::<_, T>(..)` with `#[derive(FromRow)]` or a tuple |
-| 0 or 1 row | `.fetch_optional` |
-| several statements, no binds | `sqlx::raw_sql(..)` |
+| to change something | `query(...).execute(&pool)`, then `rows_affected()` or `last_insert_rowid()` |
+| one value | `query_scalar(...).fetch_one(&pool)` |
+| rows as a type | `query_as::<_, T>(...)` and `#[derive(FromRow)]`, or a tuple |
+| none or one | `.fetch_optional(&pool)` |
+| all of them | `.fetch_all(&pool)` |
 | all or nothing | `pool.begin()`, `&mut *tx`, `commit()` |
-| schema changes | `migrations/NNNN_name.sql` + `sqlx::migrate!()` |
-| what failed | `sqlx::Error::Database(e)`: `is_unique_violation()`, `is_foreign_key_violation()` |
+| new tables over time | `migrations/0001_name.sql` and `sqlx::migrate!()` |
+| to know which rule was broken | `error.is_unique_violation()` and similar methods |
 
-Placeholders are `?` in SQLite and MySQL, `$1, $2` in Postgres.
+## Good to know
 
-## Compile-time checked SQL
+- **Never** write a value into the SQL text. Use `?` and `.bind()`. In Postgres it is `$1`.
+- `NULL` is an `Option` in Rust.
+- A `:memory:` database belongs to **one** connection. That's why the pool here has only one.
+- `sqlx::query!` can check your SQL against a real database while you build. It needs a `DATABASE_URL` for that.
 
-`sqlx::query!("SELECT ...")` and `query_as!` check your SQL and types
-against a real database while compiling. They need `DATABASE_URL` at build
-time (or `cargo sqlx prepare` for offline builds). Great in real projects;
-these quests use the plain functions so they build anywhere.
-
-## Other options
-
-| Crate | Style |
+| Another crate | Style |
 |---|---|
-| `sqlx` | async, you write SQL |
-| `diesel` | sync (async add-on), query builder, strong compile-time checks |
-| `sea-orm` | async ORM on top of sqlx |
-| `rusqlite` | sync, SQLite only, small |
-
-## Coming from other languages
-
-| Elsewhere | sqlx |
-|---|---|
-| JDBC / ADO.NET prepared statements | `query(..).bind(..)` |
-| Go `database/sql` | very close, plus derive for rows |
-| Flyway / Alembic / EF migrations | `sqlx::migrate!()` |
-| ORM entities | plain structs + `FromRow` (no lazy loading, no magic) |
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+| `rusqlite` | small, SQLite only, no async |
+| `diesel` | you write Rust, it writes the SQL |
+| `sea-orm` | like an ORM, on top of `sqlx` |

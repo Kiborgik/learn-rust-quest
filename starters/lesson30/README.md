@@ -1,52 +1,48 @@
-# Lesson 30 · The Guild Charter 📜
+# 30 · The Architects' Court
 
-> API design: builders, typestate, flexible arguments, `Cow`, iterator
-> traits, extension traits.
+Cheat sheet for code that other people like to use.
 
-Code is read and called far more than it's written. These patterns make
-your types feel like std's.
-
-## Patterns
-
-| Pattern | When | Shape |
+| Pattern | When | It looks like |
 |---|---|---|
-| builder | many optional settings | `X::builder().a(1).b(2).build()?` |
-| typestate | some methods only valid in some states | `Door<Locked>` / `Door<Open>` + `PhantomData` |
-| `impl Into<String>` | you store the argument | `fn new(name: impl Into<String>)` |
-| `impl AsRef<str>` / `AsRef<Path>` | you only read it | `fn has(&self, n: impl AsRef<str>)` |
-| `impl IntoIterator<Item = T>` | you loop over it | arrays, Vecs, iterators all work |
-| `Cow<'_, str>` | usually unchanged, sometimes new | `Cow::Borrowed` / `Cow::Owned` |
-| `IntoIterator for &T`, `FromIterator`, `Extend` | collections | `for x in &c`, `.collect()`, `.extend()` |
-| extension trait | methods on types you don't own | `trait FooExt`, blanket `impl<I: Iterator> ...` |
-| `Display` + `FromStr` | text round trips | `x.to_string()`, `s.parse::<X>()?` |
-| `impl Error` | your error type | works with `?` and `Box<dyn Error>` |
+| builder | many settings, few of them needed | `X::builder().a(1).b(2).build()` |
+| typestate | some methods are only allowed in some states | `Door<Locked>` has no `open` |
+| `impl Into<String>` | you **keep** the text | `fn new(name: impl Into<String>)` |
+| `impl AsRef<str>` | you only **read** it | `fn has(&self, name: impl AsRef<str>)` |
+| `impl IntoIterator<Item = T>` | you go through it once | arrays, lists and iterators all fit |
+| `Cow<'_, str>` | mostly unchanged, sometimes new | `Cow::Borrowed` or `Cow::Owned` |
+| `IntoIterator`, `FromIterator`, `Extend` | your own collection | `for x in &c`, `.collect()`, `.extend()` |
+| extension trait | methods for types that aren't yours | `trait GoldExt` and `impl GoldExt for u32` |
+| `Display` and `FromStr` | out as text and back in | `x.to_string()` and `text.parse()?` |
+| `fmt::from_fn` | you return something printable, without a type for it | `fn price(n: u32) -> impl Display` |
+| `#[diagnostic::on_unimplemented]` | the compiler error should help your users | `message = "{Self} can't fight"` |
 
-## A checklist for public types
+```rust
+use std::fmt::{self, Display};
 
-- Derive what's cheap and useful: `Debug`, `Clone`, `PartialEq`, `Default`.
-- Errors implement `std::error::Error`; messages are lowercase, no period.
-- Take `&self` when you can, `self` when the call consumes or transforms.
-- Don't panic on bad input in a library; return `Result`.
-- Read the official [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/).
+fn price(copper: u32) -> impl Display {
+    fmt::from_fn(move |f| write!(f, "{}.{:02} gold", copper / 100, copper % 100))
+}
 
-## Coming from other languages
+#[diagnostic::on_unimplemented(message = "{Self} can't fight", note = "write `impl Fighter for {Self}`")]
+trait Fighter {}
 
-| Elsewhere | Rust |
+println!("{}", price(1205));
+```
+
+## Before you publish
+
+- Wrong code shouldn't compile. If this isn't possible, return a `Result`. Only panic for bugs.
+- Keep fields private. If you change a public field, you break the code of other people.
+- Give your types `Debug`, and `Clone`, `PartialEq` and `Default` where they make sense.
+- Errors are `std::error::Error`. Their messages are lowercase and have no full stop.
+- Put an example into the docs. It's tested on every `cargo test`.
+- Read the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/).
+
+## If you know another language
+
+| There | In Rust |
 |---|---|
-| named / default arguments | builder, or `..Default::default()` |
-| state machines with enums + checks | typestate (checks at compile time) |
-| overloading on string types | `impl Into<String>`, `AsRef<str>` |
-| C# extension methods, Kotlin extensions | extension traits |
-| `IEnumerable` / `Iterable` | `IntoIterator`, `FromIterator` |
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+| arguments with names and defaults | a builder, or `..Default::default()` |
+| a check at the start of every method | typestate |
+| overloading for `String` and `&str` | `impl Into<String>` |
+| extension methods | extension traits |

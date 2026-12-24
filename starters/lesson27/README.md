@@ -1,69 +1,45 @@
-# Lesson 27 · The Spellwright 🪄
+# 27 · The Spellwright
 
-> `macro_rules!`: code that writes code.
+Cheat sheet for `macro_rules!`: code that writes code.
 
 ```rust
 macro_rules! hashmap {
-    ($($k:expr => $v:expr),* $(,)?) => {{
-        let mut m = std::collections::HashMap::new();
-        $( m.insert($k, $v); )*
-        m
-    }};
+    ($($key:expr => $value:expr),* $(,)?) => {
+        std::collections::HashMap::from([$( ($key, $value) ),*])
+    };
 }
+
+let prices = hashmap! { "rope" => 3, "map" => 9 };
+println!("{}", prices["map"]);
 ```
 
-## Patterns
-
-| Piece | Meaning |
+| In the pattern | Takes |
 |---|---|
-| `$x:expr` | an expression |
+| `$x:expr` | an expression, so something with a value |
 | `$n:ident` | a name |
 | `$t:ty` | a type |
-| `$l:literal` | a literal |
-| `$b:block`, `$p:pat`, `$tt:tt` | a block, a pattern, any one token tree |
-| `$( ... ),*` | zero or more, comma separated (`+` one or more, `?` optional) |
-| `$(,)?` | optional trailing comma |
+| `$l:literal` | a number, a text, `true` |
+| `$p:pat`, `$b:block` | a pattern, a block |
+| `$x:tt` | any single token, or a whole pair of brackets |
+| `$( ... ),*` | any number, with commas |
+| `$( ... ),+` | at least one |
+| `$( ... )?` | maybe one |
 
-Rules are tried top to bottom. Put specific ones first.
+## Be careful
 
-## Gotchas
+- A macro exists only **below** its definition.
+- If you use an argument twice, it **runs** twice. Store it in a variable first.
+- Rust uses the first rule that fits. So write the special rules first.
+- You can't see a variable of the macro from outside. If the caller needs it, take its name as an argument.
+- For other modules: `pub(crate) use name;` after the macro. For other crates: `#[macro_export]`, and paths with `$crate::`.
 
-- A macro exists only below its definition in the file.
-- Arguments are pasted as code: one used twice runs twice. Bind it once.
-- Return a value from a block: `=> {{ let v = $x; v * v }}`.
-- Hygiene: a macro's own local names are invisible to the caller. Let the
-  caller pass names in as `ident`.
-- Use from other modules: `pub(crate) use my_macro;` after the definition.
-  For other crates: `#[macro_export]` and `$crate::path`.
-- Some fragments can only be followed by certain tokens (an `expr` can't
-  be followed by `{`). The compiler tells you which.
+## Do you need one?
 
-## When to use one
+Try a function first, then generics. A macro is right for
 
-Reach for a function or generics first. Macros fit when you need:
-variable argument lists, new syntax (small DSLs), or generating items
-(impls for many types, structs from a list).
+- any number of arguments,
+- a small language of your own,
+- the same `impl` for many types,
+- a `return` out of the function that calls it.
 
-Bigger jobs use **procedural macros** (`#[derive(...)]`, attributes), a
-separate crate with `syn` and `quote`. That's how serde, clap and
-thiserror work.
-
-## Coming from other languages
-
-| Elsewhere | Rust |
-|---|---|
-| C `#define` | `macro_rules!`, but it works on syntax trees, has hygiene, and is checked |
-| Lisp macros | close in spirit, pattern-based |
-| C# source generators / Java annotation processors | procedural macros |
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+`#[derive(...)]` uses another kind of macro, a **procedural** macro. This is a crate that reads and writes Rust code. Most of them use `syn` and `quote`.

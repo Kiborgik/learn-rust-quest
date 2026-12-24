@@ -1,5 +1,3 @@
-//! The forge. Decide what the outside world may touch.
-
 const MAX_SHARPNESS: u32 = 10;
 
 pub struct Sword {
@@ -9,10 +7,7 @@ pub struct Sword {
 
 impl Sword {
     fn new(name: &str) -> Sword {
-        Sword {
-            name: name.to_string(),
-            sharpness: 1,
-        }
+        Sword { name: name.to_string(), sharpness: 1 }
     }
 
     pub fn sharpness(&self) -> u32 {

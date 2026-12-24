@@ -1,55 +1,43 @@
-# Lesson 18 · The Observatory 🔭
+# 18 · The Observatory
 
-> `rayon`: parallel iterators. Change `iter()` to `par_iter()`.
+Cheat sheet for `rayon`: write `par_iter`, and all cores work.
 
 ```rust
 use rayon::prelude::*;
 
+let v = vec![5, 3, 8];
 let total: u64 = v.par_iter().map(|x| x * x).sum();
-let names: Vec<String> =
-    heroes.par_iter().map(|h| h.name.clone()).collect(); // keeps order
-v.par_iter_mut().for_each(|x| *x += 1);
-v.par_sort_by_key(|h| h.level);
-let (a, b) = rayon::join(|| left(), || right());
+let labels: Vec<String> = v.par_iter().map(|x| format!("#{x}")).collect();
+let (small, big) = rayon::join(|| v.iter().min(), || v.iter().max());
+println!("{total} {labels:?} {small:?} {big:?}");
 ```
 
-| Std | rayon |
+| One core | All cores |
 |---|---|
-| `iter()` / `iter_mut()` / `into_iter()` | `par_iter()` / `par_iter_mut()` / `into_par_iter()` |
+| `iter()` | `par_iter()` |
+| `iter_mut()` | `par_iter_mut()` |
+| `into_iter()` | `into_par_iter()` |
 | `chunks(n)` | `par_chunks(n)` |
-| `sort*()` | `par_sort*()` |
-| `fold(init, f)` | `fold(|| init, f)` then `reduce(|| init, merge)` |
+| `sort_by(f)` | `par_sort_by(f)` |
 
-## Rules of thumb
+## Good to know
 
-- CPU-bound work on lots of data: yes. Waiting on network or disk: no,
-  that's async.
-- `collect` keeps input order. Side effects in `for_each` don't.
-- `reduce` needs an associative operation.
-- Count with `fold` + `reduce`, not with a shared `Mutex<HashMap>`.
-- Measure: for small inputs the splitting costs more than it saves.
+- `collect` keeps the order. `for_each` doesn't.
+- `reduce` can join the parts in any order. So use it for plus and max, but not for minus.
+- To count, every thread fills its own map with `fold`. Then `reduce` joins the maps. You don't need a lock.
+- It is for **calculations**. If you wait for a network or a disk, use `async`.
+- For a hundred small items, a normal loop is faster. So measure it.
 
-## Pools
+## Your own thread pool
 
 ```rust
-let pool = rayon::ThreadPoolBuilder::new().num_threads(2).build()?;
-pool.install(|| data.par_iter().sum::<u64>());
+use rayon::prelude::*;
+
+let crew = rayon::ThreadPoolBuilder::new().num_threads(2).build().unwrap();
+let total: u64 = crew.install(|| (1..=100_u64).into_par_iter().sum());
+println!("{total}");
 ```
 
-## Coming from other languages
+## If you know another language
 
-- Java `parallelStream()`, .NET `AsParallel()` / `Parallel.For`, Python
-  `multiprocessing.Pool.map`: same idea.
-- The difference: data races don't compile. Shared state needs `Sync`.
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+It is like `parallelStream()` in Java or `AsParallel()` in .NET. The difference: if your closure isn't safe for several threads, it doesn't compile.

@@ -1,80 +1,52 @@
-# Lesson 22 · The Watchtower 🗼
+# 22 · The Watchtower
 
-> `tracing`: structured logs, spans, and filters.
-
-```toml
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-```
+Cheat sheet for logs with `tracing`.
 
 ```rust
-fn main() {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::from_default_env(),
-        )
-        .init(); // RUST_LOG=info cargo run
-    info!(port = 8080, "server started");
+use tracing::{info, info_span, instrument, warn};
+use tracing_subscriber::EnvFilter;
+
+#[instrument(skip(password))]
+fn login(name: &str, password: &str) {
+    info!("welcome");
 }
+# fn main() {
+let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+tracing_subscriber::fmt().with_env_filter(filter).init();
+warn!(hp = 7, "low health");
+info_span!("quest", id = 42).in_scope(|| info!("started"));
+login("Ferris", "crab123");
+# }
 ```
 
-## Events
-
-```rust
-use tracing::{trace, debug, info, warn, error};
-// fields first, then the message
-warn!(hero = %name, hp, "low health");
-```
-
-| Sigil | Records with |
+| You write | You get |
 |---|---|
-| `x` | the value itself (numbers, bools, strings) |
-| `%x` | Display |
-| `?x` | Debug |
+| `trace!` `debug!` | details for developers |
+| `info!` | normal, but good to know |
+| `warn!` | something is strange, but the program goes on |
+| `error!` | something failed |
+| `hp` | the value |
+| `%name` | the value as with `{}` |
+| `?items` | the value as with `{:?}` |
 
 ## Spans
 
-```rust
-let span = info_span!("quest", name = %quest);
-let _guard = span.enter();                 // sync code only
+A **span** is a part of your program with a name. Every event in it shows this name, too.
 
-#[instrument(skip(password), fields(user = %name))]
-fn login(name: &str, password: &str) { ... }
+- Normal code: `let _guard = span.enter();`. Never write only `_`.
+- Whole functions: `#[instrument]`
+- Async: `future.instrument(span)` or `#[instrument]`. Never `enter()` across an `.await`.
 
-async_work().instrument(info_span!("job", id)).await;   // async code
-```
+## What do you want to see?
 
-Never hold `span.enter()` across `.await`: use `.instrument()` or
-`#[instrument]`.
-
-## Filters (RUST_LOG)
-
-| Directive | Shows |
+| `RUST_LOG=` | You see |
 |---|---|
-| `warn` | warn + error |
-| `info,my_app::db=debug` | info everywhere, debug in one module |
+| `warn` | warnings and errors |
+| `info,my_app::db=debug` | info, and everything about one module |
 | `off` | nothing |
 
-## Coming from other languages
+Never log passwords, tokens or private data. Use `skip` for them.
 
-| Elsewhere | tracing |
-|---|---|
-| log4j / NLog / Python logging | events + subscriber |
-| MDC / logging context | spans |
-| OpenTelemetry traces | spans (with `tracing-opentelemetry`) |
-| structured logging (Serilog) | fields |
+## If you know another language
 
-The `log` crate is older and simpler. tracing can read its events, so
-libraries using `log` still show up.
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+Events and levels work like in log4j or Python's `logging`. Spans are new: with them, every line shows where it comes from.

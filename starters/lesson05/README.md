@@ -1,80 +1,74 @@
-# Lesson 5 · The Shapeshifter Swamp 🐍
+# 5 · The Shapeshifter Swamp
 
-> Enums with data, `Option`, and the full power of patterns.
-
-## Enums are sum types
+Cheat sheet for enums, `Option` and patterns.
 
 ```rust
 enum Shape {
-    Circle(f64),                 // tuple-like
-    Rect { w: f64, h: f64 },     // struct-like
-    Point,                       // unit
+    Circle(f64),
+    Rect { w: f64, h: f64 },
+    Point,
 }
 
-impl Shape {
-    fn area(&self) -> f64 {
-        match self {
-            Shape::Circle(r) => 3.14 * r * r,
-            Shape::Rect { w, h } => w * h,
-            Shape::Point => 0.0,
-        }
+fn area(shape: &Shape) -> f64 {
+    match shape {
+        Shape::Circle(r) => 3.14 * r * r,
+        Shape::Rect { w, h } => w * h,
+        Shape::Point => 0.0,
     }
 }
+# fn main() { area(&Shape::Point); area(&Shape::Circle(1.0)); area(&Shape::Rect { w: 1.0, h: 2.0 }); }
 ```
 
-## `Option<T>`: no null
+## Option instead of null
 
 ```rust
 fn find(id: u32) -> Option<&'static str> {
     if id == 1 { Some("Ferris") } else { None }
 }
+# fn main() {
 let name = find(2).unwrap_or("nobody");
+# assert_eq!(name, "nobody"); assert_eq!(find(1), Some("Ferris")); }
 ```
 
-## Pattern toolbox
+## Patterns
 
-| Pattern | Meaning |
+| Pattern | Fits |
 |---|---|
-| `_` | anything, ignore it |
-| `x` | anything, bind it to `x` |
-| `1 \| 2` | either |
-| `3..=9` | inclusive range |
-| `Some(x)` | enum variant with data |
-| `Point { x, .. }` | struct, ignore the other fields |
-| `(a, 0)` | tuple |
-| `n @ 1..=9` | match a range AND bind the value |
-| `x if x > 5` | guard |
+| `_` | anything |
+| `x` | anything, and calls it `x` |
+| `1 \| 2` | either one |
+| `3..=9` | a range |
+| `n @ 1..=9` | a range, and keeps the value |
+| `Some(x)` | a variant with data |
+| `Point { x, .. }` | a struct, ignoring the other fields |
+| `(a, 0)` | a pair with 0 at the end |
+| `[first, .., last]` | a list with two or more items |
+| `x if x > 5` | only when the extra condition holds |
 
-## Shorthands
+## Short forms
 
 ```rust
-if let Some(x) = opt { ... } else { ... }
-let Some(x) = opt else { return; };
-while let Some(top) = stack.pop() { ... }
-let fire = matches!(spell, Spell::Fire(_));
+let drop = Some("sword");
+if let Some(item) = drop && item.len() > 3 {
+    println!("{item}");
+}
+let mut stack = vec![1, 2, 3];
+while let Some(top) = stack.pop() {
+    println!("{top}");
+}
+println!("{}", matches!(drop, Some("sword")));
 ```
 
-## Coming from other languages
+`let Some(item) = drop else { return };` leaves early when the pattern doesn't fit.
 
-| Elsewhere | Rust |
+- Rust tries the arms from top to bottom. If a general arm comes first, the special one after it is never used. The compiler warns you: "unreachable pattern".
+- `match` on a `&Enum` gives you references. Use `*n` for the plain value.
+
+## If you know another language
+
+| There | In Rust |
 |---|---|
-| `null` / `undefined` / `nil` | `Option<T>` (checked by the compiler) |
-| class hierarchy + `instanceof` | `enum` + `match` |
-| `switch` without exhaustiveness | `match` is always exhaustive |
-| TypeScript discriminated unions | almost the same idea, with checked exhaustiveness |
-| Kotlin `sealed class` + `when` | the same idea |
-
-- Matching on `&Enum` gives you references to the fields; use `*x` to get the value.
-- Arm order matters: a general arm placed above a specific one hides it. Read the "unreachable pattern" warnings.
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's file back to its starting state (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+| `null`, `nil`, `undefined` | `Option`, and you can't forget the empty case |
+| a class tree with `instanceof` | one `enum` and `match` |
+| `switch` | `match`, which covers every case |
+| TypeScript unions, Kotlin sealed classes | nearly the same idea |

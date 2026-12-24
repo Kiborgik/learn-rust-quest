@@ -6,6 +6,5 @@
 
 - [ ] `cargo fmt && cargo clippy --all-targets -- -D warnings`
 - [ ] `cargo test`
-- [ ] Changed or new quests: `cargo test -- --include-ignored` (every starter
-      still fails), and I solved each one myself
-- [ ] No solutions in the diff
+- [ ] Changed or new quests: their solutions win in the slow test, see
+      `CONTRIBUTING.md`, and I played each one myself

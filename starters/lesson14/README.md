@@ -1,74 +1,61 @@
-# Lesson 14 · The Error Forge ⚒️
+# 14 · The Error Forge
 
-> The two crates nearly every Rust project uses for errors.
+Cheat sheet for the two error crates that nearly every project uses.
 
 | Crate | For | Gives you |
 |---|---|---|
-| `thiserror` | libraries | derive `Display` + `Error` for your own enums |
-| `anyhow` | applications | one error type for everything, plus context |
+| `thiserror` | libraries | your own error types with less code |
+| `anyhow` | programs | one type for every error, and you can add what you were doing |
 
 ## thiserror
 
 ```rust
+use std::num::ParseIntError;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum LoadError {
-    #[error("file is empty")]
+    #[error("the file is empty")]
     Empty,
     #[error("bad number: {0}")]
-    BadNumber(#[from] std::num::ParseIntError),   // From impl + source
+    BadNumber(#[from] ParseIntError),
     #[error("bad value for {key}")]
-    BadValue { key: String, #[source] cause: std::num::ParseIntError },
+    BadValue { key: String, source: ParseIntError },
 }
+# fn main() { println!("{} {}", LoadError::Empty, LoadError::from("x".parse::<u32>().unwrap_err())); }
 ```
 
-| Attribute | Does |
+| You write | It does |
 |---|---|
-| `#[error("...")]` | the Display message, can use fields |
-| `#[from]` | `impl From<T>`, so `?` converts; also sets source |
-| `#[source]` | marks the cause (a field named `source` counts too) |
-| `#[error(transparent)]` | forward message and source to the inner error |
+| `#[error("...")]` | the message, with the fields in it |
+| `#[from]` | `?` can turn that error into yours, and it is kept as the cause |
+| `#[source]`, or a field called `source` | only kept as the cause |
 
 ## anyhow
 
 ```rust
-use anyhow::{anyhow, bail, ensure, Context, Result};
+use anyhow::{Context, Result, bail, ensure};
 
-fn load(path: &str) -> Result<Config> {
-    let text = read(path).with_context(|| format!("loading {path}"))?;
-    ensure!(!text.is_empty(), "{path} is empty");
-    if text.starts_with('{') { bail!("JSON is not supported yet"); }
-    parse(&text).context("parsing config")
+fn read_level(text: &str) -> Result<u32> {
+    ensure!(!text.is_empty(), "the save is empty");
+    if text.starts_with('{') {
+        bail!("JSON is not supported");
+    }
+    text.parse().with_context(|| format!("bad level: {text:?}"))
 }
-
-// prints "Error: ... Caused by: ..."
-fn main() -> anyhow::Result<()> { ... }
+# fn main() { assert!(read_level("x").is_err()); assert_eq!(read_level("3").unwrap(), 3); }
 ```
 
-| Print | Shows |
+| You print | You see |
 |---|---|
-| `{err}` | top message only |
-| `{err:#}` | the chain on one line, joined by `: ` |
-| `{err:?}` | full report with "Caused by:" lines |
+| `{err}` | the outermost message |
+| `{err:#}` | the whole chain in one line |
+| `{err:?}` | the full report with "Caused by" |
 
-`err.downcast_ref::<T>()` gets a specific error type back out.
+`err.downcast_ref::<ParseIntError>()` gives you the original error.
 
-## Coming from other languages
+## If you know another language
 
-- Exceptions carry a stack of "caused by"; here it's `source()`, explicit.
-- Java checked exceptions ≈ thiserror enums in signatures.
-- Catch-all `catch (Exception e)` ≈ `anyhow::Error`, but without unwinding.
-- Go's `fmt.Errorf("loading %s: %w", path, err)` ≈ `.with_context(...)`.
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+- `with_context` is Go's `fmt.Errorf("loading %s: %w", ...)`.
+- The chain of causes is what Java prints as "Caused by".
+- `anyhow::Error` is like `catch (Exception e)`, but you still see it in the signature.

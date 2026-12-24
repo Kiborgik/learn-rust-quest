@@ -1,8 +1,8 @@
 [package]
 name = "rust-quest"
-version = "0.2.0"
+version = "0.5.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.101"
 description = "Learn Rust by fixing small broken programs, as a terminal game with XP, bosses and quizzes."
 license = "MIT"
 repository = "https://github.com/Kiborgik/learn-rust-quest"
@@ -13,9 +13,8 @@ default-run = "quest"
 autobins = false
 
 # The game. Start it with `cargo run`.
-# Exercises are NOT part of this package: on first run the game copies them
-# from starters/ into exercises/ and generates exercises/Cargo.toml so your
-# editor can check them (see .zed/, .vscode/ and .helix/ settings).
+# Exercises are not part of this package. The game copies them from starters/
+# to exercises/ and writes exercises/Cargo.toml, so your editor can check them.
 [[bin]]
 name = "quest"
 path = "src/main.rs"

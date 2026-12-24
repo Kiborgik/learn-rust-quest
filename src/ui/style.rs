@@ -1,17 +1,10 @@
-//! Colors and escape codes. Every function returns plain text in plain mode.
-
 use super::plain;
 use std::fmt::Display;
 
-/// A style function: text in, styled text out.
 pub type Style = fn(String) -> String;
 
 pub fn paint(code: &str, s: impl Display) -> String {
-    if plain() {
-        s.to_string()
-    } else {
-        format!("\x1b[{code}m{s}\x1b[0m")
-    }
+    if plain() { s.to_string() } else { format!("\x1b[{code}m{s}\x1b[0m") }
 }
 
 pub fn bold(s: impl Display) -> String {
@@ -39,63 +32,29 @@ pub fn cyan(s: impl Display) -> String {
     paint("36", s)
 }
 
-/// No style, for places that take a style function.
 pub fn as_is(s: String) -> String {
     s
 }
 
-/// Clickable link to a local file (OSC 8). Terminals without support just
-/// show `text`.
 pub fn file_link(path: &std::path::Path, text: impl Display) -> String {
     if plain() {
         return text.to_string();
     }
-    let url = path.to_string_lossy().replace('\\', "/");
-    let url = url.trim_start_matches("//?/");
+    let path = path.to_string_lossy().replace('\\', "/");
+    let safe = |b: u8| if b.is_ascii_graphic() && b != b'%' { char::from(b).into() } else { format!("%{b:02X}") };
+    let url: String = path.trim_start_matches("//?/").bytes().map(safe).collect();
     let sep = if url.starts_with('/') { "" } else { "/" };
     format!("\x1b]8;;file://{sep}{url}\x1b\\{text}\x1b]8;;\x1b\\")
 }
 
-/// Text for the screen: as is, or without escape codes in plain mode.
-/// Use it for text that comes with its own colors (compiler output).
-pub fn show(s: &str) -> String {
-    if plain() {
-        strip_ansi(s)
-    } else {
-        s.to_string()
+pub fn window_title(text: &str) {
+    if !plain() {
+        print!("\x1b]0;{text}\x07");
     }
 }
 
-/// Removes ANSI color codes and OSC 8 links.
-pub fn strip_ansi(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c != '\x1b' {
-            out.push(c);
-            continue;
-        }
-        match chars.next() {
-            // CSI: ESC [ ... final letter
-            Some('[') => {
-                for c in chars.by_ref() {
-                    if c.is_ascii_alphabetic() {
-                        break;
-                    }
-                }
-            }
-            // OSC: ESC ] ... ended by BEL or ESC \
-            Some(']') => {
-                while let Some(c) = chars.next() {
-                    if c == '\x07' || (c == '\x1b' && chars.next_if_eq(&'\\').is_some()) {
-                        break;
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    out
+pub fn show(s: &str) -> String {
+    if plain() { crate::ansi::strip(s) } else { s.to_string() }
 }
 
 #[cfg(test)]
@@ -103,9 +62,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn strips_colors_and_links() {
-        let s = "\x1b[1;31merror\x1b[0m: \x1b]8;;file:///a.rs\x1b\\a.rs\x1b]8;;\x1b\\ ok";
-        assert_eq!(strip_ansi(s), "error: a.rs ok");
-        assert_eq!(strip_ansi("plain ✔"), "plain ✔");
+    fn links_survive_spaces_and_accents() {
+        let link = file_link(std::path::Path::new("my games/é.rs"), "here");
+        assert!(link.contains("file:///my%20games/%C3%A9.rs") && link.contains("here"), "{link}");
     }
 }

@@ -1,84 +1,55 @@
-# Lesson 19 · The Hall of Forms 🏛️
+# 19 · The Mirror Palace
 
-> Associated types and consts, operator traits, supertraits, blanket
-> impls, the orphan rule, newtypes, PhantomData.
+Cheat sheet for the types that you see in the docs of libraries.
 
-You'll meet all of these when reading library signatures (tokio, axum,
-serde...). This lesson makes them readable.
-
-## Associated items
+| You see | It means |
+|---|---|
+| `trait Shop { type Item; }` | each shop decides what it sells |
+| `Shop<Item = Rope>` | only shops that sell rope |
+| `const DANGER: u32;` in a trait | a fixed value per type, read as `M::DANGER` |
+| `trait Hero: Named` | a hero has to be `Named` as well |
+| `impl<T: Display> Shout for T` | every type with `Display` also has `Shout` |
+| `impl Add<u32> for Gold` | `gold + 5` |
+| `struct Meters(f64);` | a new type around an old one |
+| `PhantomData<C>` | a mark for the compiler, 0 bytes |
+| `[T; N]` with `const N: usize` | an array of any length |
+| `let a: [u8; _] = [1, 2];` | Rust counts the items |
+| `let n: &dyn Named = hero;` | a `&dyn Hero` becomes a `&dyn Named` |
+| `trait Guest: Any` | you can check which type it really is |
+| `impl Iterator<Item = u32> + use<'a>` | borrows from `'a`, and from nothing else |
+| `-> !` | never returns |
+| `NonZero<u32>` | a number that is never 0. An `Option` of it takes no extra space |
 
 ```rust
-trait Monster {
-    type Loot;                 // associated type
-    const DANGER: u32;         // associated const
+use std::fmt::Display;
+
+trait Monster: Display {
+    type Loot;
+    const DANGER: u32;
+
     fn drop_loot(&self) -> Self::Loot;
 }
-fn f<M: Monster<Loot = u32>>(m: &M) -> u32 { M::DANGER + m.drop_loot() }
-```
 
-## Operator traits
-
-```rust
-impl Add<u32> for Gold {
-    type Output = Gold;
-    fn add(self, r: u32) -> Gold { ... }
+fn total<M: Monster<Loot = u32>>(monsters: &[M]) -> u32 {
+    monsters.iter().map(|m| m.drop_loot()).sum::<u32>() + M::DANGER
 }
-impl AddAssign<u32> for Gold {
-    fn add_assign(&mut self, r: u32) { ... }
-}
+# struct Slime;
+# impl std::fmt::Display for Slime { fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { write!(f, "slime") } }
+# impl Monster for Slime { type Loot = u32; const DANGER: u32 = 1; fn drop_loot(&self) -> u32 { 5 } }
+# fn main() { assert_eq!(total(&[Slime, Slime]), 11); println!("{Slime}"); }
 ```
 
-`Add<Rhs = Self>`: the right-hand side defaults to the same type.
+## Rules that surprise people
 
-## Supertraits
+- You can write `impl Trait for Type` only if one of the two is yours. If not, wrap the type.
+- You can't have a general `impl<T: ...>` and another one for a special type.
+- If two traits have the same method, write which one you want: `Named::name(&x)`.
 
-```rust
-// implementers must be both
-trait Champion: Named + fmt::Display { ... }
-Named::name(&x);  <Knight as Named>::name(&x); // disambiguation
-```
+## If you know another language
 
-## Blanket impls
-
-```rust
-impl<T: fmt::Display> Describe for T { ... }    // every Display type
-```
-
-A blanket impl and a specific impl for the same type conflict (E0119).
-
-## Orphan rule + newtype
-
-You can implement a trait for a type only if one of them is yours.
-Wrap foreign types: `struct Inventory(Vec<Item>);`, then add `Deref` to
-keep the inner methods.
-
-## PhantomData
-
-```rust
-struct Money<C> { amount: u32, currency: PhantomData<C> }
-impl Money<Gold> { fn to_silver(self) -> Money<Silver> { ... } }
-```
-
-Zero-size type markers: units, IDs, typestate.
-
-## Coming from other languages
-
-| Elsewhere | Rust |
+| There | In Rust |
 |---|---|
-| interface extends interface | supertrait |
-| extension methods (C#, Kotlin) | blanket impls / local traits |
-| C++ templates with tag types | PhantomData markers |
-| operator overloading | `std::ops` traits |
-
-## 🎮 Controls
-
-| Key | Action |
-|---|---|
-| *save the file* | auto re-check |
-| `Enter` | re-check now |
-| `h` | reveal a hint (that quest gives half XP) |
-| `m` | quest map & achievements |
-| `q` | save & quit |
-| `restore` | put this quest's files back to the start (asks first) |
-| `reset` | start over: wipe progress and restore all files (asks first) |
+| an interface extends another one | `trait Hero: Named` |
+| extension methods in C# or Kotlin | your own trait for their type |
+| templates with numbers in C++ | `const N: usize` |
+| operator overloading | the traits in `std::ops` |
