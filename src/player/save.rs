@@ -3,6 +3,7 @@ use super::rewards::MOST_TORCHES;
 use crate::files;
 use crate::world::{Quest, Spot, World};
 use std::collections::{BTreeMap, BTreeSet};
+use std::mem::take;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 use std::{fs, io};
@@ -136,6 +137,20 @@ impl Save {
         fs::rename(&draft, &target)
     }
 
+    pub fn heal(&mut self, world: &World) -> bool {
+        let before = self.clone();
+        let place = |id: String| world.moved(&id).map_or(id, |quest| quest.id.clone());
+        self.at = place(take(&mut self.at));
+        for (_, set) in self.sets() {
+            *set = take(set).into_iter().map(place).collect();
+        }
+        for (_, counts) in self.counts() {
+            *counts = take(counts).into_iter().map(|(id, count)| (place(id), count)).collect();
+        }
+        self.echoes = take(&mut self.echoes).into_iter().map(|(id, echo)| (place(id), echo)).collect();
+        *self != before
+    }
+
     pub fn upcoming<'w>(&self, world: &'w World, steps: usize) -> Option<&'w Quest> {
         let quests: Vec<&Quest> = world.quests().collect();
         let here = quests.iter().position(|quest| quest.id == self.at).unwrap_or(0);
@@ -221,6 +236,18 @@ mod tests {
     }
 
     #[test]
+    fn a_save_follows_a_quest_to_its_new_number() {
+        let world = crate::world::open().unwrap();
+        let old = "at=l1_77_hello\nxp=50\ndone=l1_77_hello\nhint=l1_77_hello\nquiz=l1_77_hello\n\
+            answered=l1_77_hello\nachievement=first_blood\nfirst_try=l1_77_hello\ntries=l1_77_hello 3\n\
+            beast=E0382 4\necho=l1_77_hello 2 20800\n";
+        let mut save = Save::parse(old);
+        assert!(save.heal(world));
+        assert_eq!(save, Save::parse(&old.replace("l1_77_hello", "l1_01_hello")));
+        assert!(!save.heal(world));
+    }
+
+    #[test]
     fn broken_lines_are_skipped() {
         let save = Save::parse("xp=lots\nnonsense\necho=only_an_id\nbeast=E0382\nfuture_key=1\n");
         assert_eq!(save, Save::default());
@@ -234,7 +261,7 @@ mod tests {
         let next = |save: &Save, steps| save.upcoming(world, steps).unwrap().id.clone();
         assert_eq!(next(&save, 0), "l1_02_variables");
         save.at = "l1_03_mutability".into();
-        assert_eq!((next(&save, 0), next(&save, 1)), ("l1_03_mutability".into(), "l1_04_shadowing".into()));
+        assert_eq!((next(&save, 0), next(&save, 1)), ("l1_03_mutability".into(), "l1_04_types".into()));
         let there = |place| save.quest_at(world, place).map(|quest| quest.id.as_str());
         assert_eq!((there("1"), there("1-1"), there("99")), (Some("l1_02_variables"), Some("l1_01_hello"), None));
     }

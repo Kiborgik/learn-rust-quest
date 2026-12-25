@@ -1,3 +1,6 @@
+---
+must: next
+---
 # Downstream
 
 > The river brings you one thing after the other. You ask for the next one, until there is nothing left.

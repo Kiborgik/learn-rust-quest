@@ -8,6 +8,7 @@ mod tests;
 pub use blocks::{Block, blocks};
 pub use brief::{Brief, Settings, without_spoilers};
 pub use fight::{Fight, FightKind};
+pub use load::without_number;
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -96,6 +97,11 @@ impl World {
 
     pub fn quest(&self, id: &str) -> Option<&Quest> {
         self.quests().find(|q| q.id == id)
+    }
+
+    pub fn moved(&self, id: &str) -> Option<&Quest> {
+        let name = without_number(id)?;
+        self.quests().find(|q| q.id != id && without_number(&q.id) == Some(name))
     }
 
     pub fn region_after(&self, region: &Region) -> Option<&Region> {

@@ -77,7 +77,7 @@ many_tasks_finish
 ## Hints
 
 - `let _ = self.queue.send(self.clone());`
-- `while let Ok(task) = self.ready.try_recv() { let mut slot = task.future.lock().unwrap(); ... }`
+- `while let Ok(task) = self.ready.try_recv() { let mut slot = task.future.lock().unwrap(); ... }`. `try_recv` doesn't wait when the queue is empty.
 - `if let Some(mut future) = slot.take() { let waker = Waker::from(task.clone()); let mut cx = Context::from_waker(&waker); if future.as_mut().poll(&mut cx).is_pending() { *slot = Some(future); } }`
 
 ## Solution

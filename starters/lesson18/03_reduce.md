@@ -1,5 +1,6 @@
 ---
 crates: rayon
+must: par_iter or into_par_iter
 ---
 # Many Hands, One Answer
 

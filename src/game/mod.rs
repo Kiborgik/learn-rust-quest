@@ -22,6 +22,7 @@ pub struct Game {
     input: Input,
     combo: u32,
     first_run: bool,
+    moved: bool,
 }
 
 enum Flow {
@@ -34,8 +35,9 @@ enum Flow {
 impl Game {
     pub fn new(world: &'static World, input: Input) -> Game {
         let mut save = Save::load();
+        let moved = save.heal(world);
         save.adopt_quizzes(today());
-        Game { world, started: save.clone(), save, input, combo: 0, first_run: !Save::exists() }
+        Game { world, started: save.clone(), save, input, combo: 0, first_run: !Save::exists(), moved }
     }
 
     pub fn run(&mut self, start: Option<&'static Quest>, improved: &[&Quest]) {
@@ -57,8 +59,13 @@ impl Game {
             self.input.line()?;
             return Some(());
         }
+        if self.moved {
+            view::better_order();
+        }
         if !improved.is_empty() {
             view::improved_quests(improved);
+        }
+        if self.moved || !improved.is_empty() {
             view::press_enter("to go on");
             self.input.line()?;
         }

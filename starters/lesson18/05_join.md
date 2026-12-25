@@ -1,5 +1,6 @@
 ---
 crates: rayon
+must: join
 ---
 # Cut the Work in Two
 

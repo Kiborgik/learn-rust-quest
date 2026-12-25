@@ -1,5 +1,6 @@
 ---
 uses: cellar.rs
+must: sync_all or sync_data, rename
 ---
 # Safe from the Flood
 

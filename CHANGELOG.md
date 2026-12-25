@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.6.0
+
+Run `git pull` and `cargo run` to update. Your progress and your files stay.
+
+### New Features
+
+- A quest can ask for what it teaches. If your code is right but doesn't use it, the
+  game says "Right result!" and names the word that is missing. More than 40 quests
+  do this or have stricter checks now.
+
+### Improvements
+
+- You learn types first, and shadowing after that.
+- If a quest gets a new number, your progress and your file go with it. The game
+  tells you once.
+- In The Last Dungeon, a check of the first quest is stricter. If it fails now, count
+  with `chars().count()` in `parse`, not with `len()`.
+- Nine solutions are simpler. They only use what a page has shown you before.
+- Short sentences explain what had no explanation before, like `print!`, `const` and
+  `unwrap()`.
+
+### Bug Fixes
+
+- Our solutions gave a wrong result for some input: two heroes with the same damage
+  (boss of region 9), words on two lines (boss of region 10), a server error (23-6b)
+  and letters like `é` (35-1).
+- Four texts were wrong: the type of a number (30-6), the number of `?` (31-5), a
+  command for PowerShell (cheat sheet 32) and "Nothing may panic" (boss of region 17).
+- Five tasks didn't say which input can come: 3-6, 6-6b, 20-4b, 23-6 and 33-5.
+
 ## 0.5.0
 
 Run `rustup update`, `git pull` and `cargo run` to update. Your progress stays, and

@@ -30,7 +30,7 @@ But only repeat a request if this is safe. A `GET` is safe. A payment is not.
 ## Task
 
 1. `impatient_client` gives up after 300 ms.
-2. `fetch_with_retry` asks up to `attempts` times. After a 503 it waits 50 ms, then 100, then 150 and so on. After any other status it doesn't try again. A 503 on the last try is an error.
+2. `fetch_with_retry` asks up to `attempts` times. `attempts` is at least 1. After a 503 it waits 50 ms, then 100, then 150 and so on. After any other status it doesn't try again. A 503 on the last try is an error.
 
 ## Checks
 
@@ -53,9 +53,11 @@ retries_until_it_works
         if c2.fetch_add(1, Ordering::SeqCst) < 2 { (503, "busy".into()) } else { (200, "finally".into()) }
     })
     .await;
+    let start = std::time::Instant::now();
     let body = fetch_with_retry(&reqwest::Client::new(), &s.url, 5).await.unwrap();
     body == "finally"
     calls.load(Ordering::SeqCst) == 3
+    start.elapsed().as_millis() >= 150
 
 #[tokio::test]
 gives_up

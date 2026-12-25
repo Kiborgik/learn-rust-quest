@@ -49,6 +49,10 @@ bad_numbers
     matches!(err, SaveError::BadLevel(_))
     err.to_string() == "bad level: invalid digit found in string"
 
+the_error_converts_by_itself
+    let error: SaveError = "x".parse::<u32>().unwrap_err().into();
+    matches!(error, SaveError::BadLevel(_))
+
 source_is_recorded
     let err = load_level("x").unwrap_err();
     let cause = err.source().expect("BadLevel should have a source");

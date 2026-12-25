@@ -1,3 +1,6 @@
+---
+must: let Armor or let &Armor
+---
 # Copycat Armor
 
 > The smith makes new armor from old armor and changes one or two things. But the new armor takes the name away from the old one.

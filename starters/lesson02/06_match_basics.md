@@ -1,3 +1,6 @@
+---
+must: match
+---
 # The Sorting Stone
 
 > A magic stone looks at your dice and names the result. But it forgets some numbers, and it is wrong about "rare".

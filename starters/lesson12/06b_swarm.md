@@ -1,3 +1,6 @@
+---
+must: thread
+---
 # The Beekeeper's Tools
 
 > Here are five small jobs. For each one you choose the right tool.
@@ -45,7 +48,7 @@ the_race
 
 - Word count: `thread::scope(|s| { let bees: Vec<_> = texts.iter().map(|text| s.spawn(move || ...)).collect(); ... })` and join them one by one.
 - Pipeline: use two channels. Move each sender into the thread that uses it. Then both loops end by themselves.
-- Take a job in its own line, so that the lock opens before the work starts: `let job = queue.lock().unwrap().pop();`
+- Take a job in its own line, so that the lock opens before the work starts: `let job = queue.lock().unwrap().pop();`. At the end, `done.into_inner().unwrap()` takes the list out of its lock.
 - `try_all`: join in order and use `?` on each result. In the thread: `text.parse::<u64>().map_err(|_| format!("bad input: {text}"))`
 
 ## Solution
@@ -121,7 +124,7 @@ the_race
 +            s.spawn(|| (0..1000).for_each(|_| _ = counter.fetch_add(1, Ordering::Relaxed)));
 +        }
 +    });
-+    counter.into_inner()
++    counter.load(Ordering::Relaxed)
 +}
 +
  fn main() {

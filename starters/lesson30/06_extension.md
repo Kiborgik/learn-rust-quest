@@ -33,8 +33,6 @@ This is called an **extension trait**. Its name often ends with `Ext`. If you wa
 
 The second trait works for **every** iterator over `u32`. The crate `itertools` does it in the same way.
 
-Write `5_u32.gold()`. With `5.gold()`, Rust doesn't know the type of the 5.
-
 ## Task
 
 1. `5_u32.gold()` returns `Gold(5)`.

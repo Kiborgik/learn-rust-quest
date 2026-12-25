@@ -1,5 +1,6 @@
 ---
 crates: itertools
+ban: let mut, for * in, while, loop
 ---
 # Every Combination
 

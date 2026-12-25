@@ -38,7 +38,7 @@ It is like the `Box<dyn Error>` from region 7, but with more tools. A good rule:
 ```checks
 gold
     total_gold("1\n2\n 3").unwrap() == 6
-    let err = total_gold("1\nlots").unwrap_err();
+    let err: anyhow::Error = total_gold("1\nlots").unwrap_err();
     err.to_string() == "invalid digit found in string"
 
 levels

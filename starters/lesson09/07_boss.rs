@@ -37,7 +37,7 @@ fn top_hero(log: &[Hit]) -> Option<String> {
     let mut best = None;
     let mut most = 0;
     for (hero, damage) in damage_by_hero(log) {
-        if damage > most {
+        if damage >= most {
             most = damage;
             best = Some(hero);
         }
@@ -65,12 +65,14 @@ fn best_double_strike(log: &[Hit]) -> u32 {
 }
 
 fn scales(start: u32, count: usize) -> Vec<u32> {
-    let mut sizes = vec![start];
+    let mut sizes = Vec::new();
+    let mut size = start;
     loop {
         if sizes.len() >= count {
             return sizes;
         }
-        sizes.push(sizes[sizes.len() - 1] * 3 % 100 + 1);
+        sizes.push(size);
+        size = size * 3 % 100 + 1;
     }
 }
 

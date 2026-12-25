@@ -1,3 +1,6 @@
+---
+must: @
+---
 # Guarded Gates
 
 > The gate of the Hydra looks at your shape. Then it asks a question.

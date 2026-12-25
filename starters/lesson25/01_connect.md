@@ -67,7 +67,8 @@ the_vault
  pub async fn add_hero(pool: &SqlitePool, name: &str, level: i64) -> Result<(), sqlx::Error> {
 -    let sql = format!("INSERT INTO heroes (name, level) VALUES ('{name}', {level})");
 -    sqlx::query(AssertSqlSafe(sql)).execute(pool).await?;
-+    vault::change(pool, "INSERT INTO heroes (name, level) VALUES (?, ?)", name, level).await?;
++    let sql = "INSERT INTO heroes (name, level) VALUES (?, ?)";
++    sqlx::query(sql).bind(name).bind(level).execute(pool).await?;
 @@
  pub async fn count(pool: &SqlitePool) -> Result<i64, sqlx::Error> {
 -    todo!()

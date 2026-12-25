@@ -20,6 +20,8 @@ Use two variables, `low` and `high`. The item that you look for is always in the
 
 For the middle, use `low.midpoint(high)`. With `(low + high) / 2`, the sum can be too big for the type.
 
+To compare, use `a.cmp(&b)`. It returns `Ordering::Less`, `Equal` or `Greater`.
+
 The standard library has this already: `list.binary_search(&wanted)`. And `partition_point` returns the first place where the condition is false:
 
 ```rust

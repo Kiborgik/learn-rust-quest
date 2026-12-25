@@ -66,6 +66,7 @@ the_scroll_can_end_earlier
 the_words
     let words: Vec<&str> = tokens("  be   kind to  crabs ").collect();
     words == vec!["be", "kind", "to", "crabs"]
+    tokens("be kind\nto crabs").count() == 4
     tokens("").count() == 0
     tokens("one").collect::<Vec<_>>() == vec!["one"]
 
@@ -80,7 +81,7 @@ a_title_or_the_fallback
 - `struct Scroll<'a> { title: &'a str, lines: Vec<&'a str> }`, `impl<'a> Scroll<'a>`, and the methods return `Option<&'a str>`. In `title_or`, write `'a` at `&Scroll<'a>`, at the fallback and at the result.
 - `let mut lines = text.lines(); let title = lines.next().unwrap_or(""); Scroll { title, lines: lines.collect() }`
 - If two lines are equal, `max_by_key` takes the last one. So go backwards: `self.lines.iter().rev().copied().max_by_key(|line| line.len())`
-- In `next`: `let text = self.rest.trim_start(); if text.is_empty() { return None; } let end = text.find(' ').unwrap_or(text.len()); self.rest = &text[end..]; Some(&text[..end])`
+- In `next`: `let word = self.rest.split_whitespace().next()?; let end = self.rest.find(word)? + word.len(); self.rest = &self.rest[end..]; Some(word)`
 
 ## Solution
 
@@ -128,13 +129,10 @@ a_title_or_the_fallback
 -    fn next(&mut self) -> Option<&str> {
 -        todo!()
 +    fn next(&mut self) -> Option<&'a str> {
-+        let text = self.rest.trim_start();
-+        if text.is_empty() {
-+            return None;
-+        }
-+        let end = text.find(' ').unwrap_or(text.len());
-+        self.rest = &text[end..];
-+        Some(&text[..end])
++        let word = self.rest.split_whitespace().next()?;
++        let end = self.rest.find(word)? + word.len();
++        self.rest = &self.rest[end..];
++        Some(word)
 @@
 -fn tokens(text: &str) -> Tokens {
 -    todo!()

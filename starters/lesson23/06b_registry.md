@@ -1,6 +1,7 @@
 ---
 uses: mock.rs
 crates: anyhow reqwest serde serde_json tokio
+must: timeout
 ---
 # The Guild Registry
 
@@ -24,8 +25,9 @@ impl Tides {
     }
 
     async fn next(&self) -> Result<u32> {
-        let answer = self.client.get(format!("{}/next", self.base)).send().await;
-        Ok(answer.context("asking for the tide")?.error_for_status()?.json().await?)
+        let ask = self.client.get(format!("{}/next", self.base));
+        let tide = async { ask.send().await?.error_for_status()?.json().await };
+        tide.await.context("asking for the tide")
     }
 }
 # fn main() { assert!(Tides::new("http://localhost:8000").is_ok()); }
@@ -38,7 +40,7 @@ The rest of your program only sees numbers and clear errors. It doesn't need to 
 | Method | Asks for | Special cases |
 |---|---|---|
 | `new(base)` | | gives up after 2 seconds |
-| `list(class)` | `GET /heroes`, with `?class=...` only if there is one | errors say "listing heroes" |
+| `list(class)` | `GET /heroes`, with `?class=...` only if there is one | every error says "listing heroes" |
 | `get(id)` | `GET /heroes/7` | a 404 is `None` |
 | `create(name, class)` | `POST /heroes` with `{"name", "class"}` | on a 409: "hero Ferris already exists" |
 
@@ -123,13 +125,16 @@ errors_say_what_you_did
     let nobody = Registry::new("http://127.0.0.1:9").unwrap();
     let error = nobody.list(None).await.unwrap_err();
     format!("{error:#}").starts_with("listing heroes: ")
+    let broken = MockServer::start(|_| (500, "".into())).await;
+    let error = Registry::new(&broken.url).unwrap().list(None).await.unwrap_err();
+    error.to_string() == "listing heroes"
 ```
 
 ## Hints
 
 - The fields are `base: String` and `client: reqwest::Client`, like above.
 - `let mut ask = self.client.get(format!("{}/heroes", self.base)); if let Some(class) = class { ask = ask.query(&[("class", class)]); }`
-- `ask.send().await.context("listing heroes")?.error_for_status()?.json().await?`
+- `let heroes = async { ask.send().await?.error_for_status()?.json().await };` and then `heroes.await.context("listing heroes")`. So one `context` is enough for every error.
 - `.json(&serde_json::json!({ "name": name, "class": class }))` and `if answer.status() == StatusCode::CONFLICT { bail!("hero {name} already exists"); }`
 
 ## Solution
@@ -160,8 +165,8 @@ errors_say_what_you_did
 +        if let Some(class) = class {
 +            ask = ask.query(&[("class", class)]);
 +        }
-+        let heroes = ask.send().await.context("listing heroes")?.error_for_status()?.json().await?;
-+        Ok(heroes)
++        let heroes = async { ask.send().await?.error_for_status()?.json().await };
++        heroes.await.context("listing heroes")
 @@
      pub async fn get(&self, id: u32) -> Result<Option<Hero>> {
 -        todo!()

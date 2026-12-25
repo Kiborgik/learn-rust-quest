@@ -28,6 +28,8 @@ pub const CRASHED: &[&str] = &["It builds, but then it panics.", "Boom! It crash
 pub const FORBIDDEN: &[&str] =
     &["It works! But one rule is still broken.", "The result is right, but you used something forbidden."];
 
+pub const RIGHT_RESULT: &str = "✔ Right result!";
+
 pub const WON: &[&str] = &[
     "★ QUEST COMPLETE ★",
     "★ WELL DONE ★",
@@ -46,6 +48,10 @@ pub const TIPS: &[&str] = &[
     "Hints cost nothing. A win without a hint gives extra XP.",
     "Old quiz questions come back after some days, so that you don't forget the answers.",
 ];
+
+pub const BETTER_ORDER: &str = "The quests have a better order now. Your progress and your files are safe.";
+
+pub const START_AGAIN: &str = "You can start again with **reset**. Repeating helps you learn.";
 
 pub const MAP_LEGEND: &str = "Follow the map from top to bottom. The numbers are only names. 🗝 is a secret region.";
 

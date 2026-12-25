@@ -74,18 +74,24 @@ a_big_empty_hall
  fn fewest_steps(map: &str) -> Option<u32> {
 -    todo!()
 +    let rows: Vec<Vec<char>> = map.trim().lines().map(|row| row.chars().collect()).collect();
-+    let find_start = |(y, row): (usize, &Vec<char>)| Some((row.iter().position(|tile| *tile == 'S')?, y));
-+    let start = rows.iter().enumerate().find_map(find_start)?;
-+    let mut steps = HashMap::from([(start, 0)]);
-+    let mut queue = VecDeque::from([start]);
++    let mut steps = HashMap::new();
++    let mut queue = VecDeque::new();
++    for (y, row) in rows.iter().enumerate() {
++        for (x, tile) in row.iter().enumerate() {
++            if *tile == 'S' {
++                steps.insert((x, y), 0);
++                queue.push_back((x, y));
++            }
++        }
++    }
 +    while let Some((x, y)) = queue.pop_front() {
 +        let so_far = steps[&(x, y)];
 +        if rows[y][x] == 'E' {
 +            return Some(so_far);
 +        }
 +        for next in [(x + 1, y), (x.wrapping_sub(1), y), (x, y + 1), (x, y.wrapping_sub(1))] {
-+            let tile = rows.get(next.1).and_then(|row| row.get(next.0));
-+            if tile.is_some_and(|tile| *tile != '#') && !steps.contains_key(&next) {
++            let Some(tile) = rows.get(next.1).and_then(|row| row.get(next.0)) else { continue };
++            if *tile != '#' && !steps.contains_key(&next) {
 +                steps.insert(next, so_far + 1);
 +                queue.push_back(next);
 +            }

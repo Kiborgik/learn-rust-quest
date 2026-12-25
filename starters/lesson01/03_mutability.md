@@ -1,3 +1,6 @@
+---
+must: mut
+---
 # The Ever-Changing Purse
 
 > You find a treasure chest. But your purse has a problem: the gold in it can never change.

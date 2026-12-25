@@ -1,3 +1,6 @@
+---
+ban: static mut, unsafe
+---
 # A Counter for All
 
 > All guests write their name on the same wall at the same moment. In the morning, half of the names are missing.

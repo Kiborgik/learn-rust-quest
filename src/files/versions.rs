@@ -55,6 +55,12 @@ impl Versions {
         self.copied_from.insert(path.to_string(), starter);
     }
 
+    pub fn follow(&mut self, old: &str, new: &str, now: u64) {
+        let base = if self.is_untouched(old, now) { Some(now) } else { self.copied_from.get(old).copied() };
+        self.forget(old);
+        self.copied_from.extend(base.map(|hash| (new.to_string(), hash)));
+    }
+
     pub fn forget(&mut self, path: &str) {
         self.copied_from.remove(path);
     }

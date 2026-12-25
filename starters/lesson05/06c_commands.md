@@ -1,3 +1,6 @@
+---
+must: matches!
+---
 # The Command Stone
 
 > A magic stone understands five commands. With them you can move a hero and fight.
@@ -86,7 +89,7 @@ who_was_hit_last
 - `match word { "n" | "north" => Some(Dir::North), ..., _ => None }`
 - `Command::Move(dir, steps) => { match dir { Dir::North => self.y += steps, ... } format!("Moved to ({}, {})", self.x, self.y) }`
 - Put the case with too little mana first, with a guard: `Command::Attack { target, .. } if self.mana < 2 => format!("Too tired to attack {target}")`
-- `if let Command::Attack { target, .. } = command { return Some(target.as_str()); }`
+- `if let Command::Attack { target, .. } = command { return Some(target); }`
 
 ## Solution
 
@@ -160,7 +163,7 @@ who_was_hit_last
 +fn last_target(commands: &[Command]) -> Option<&str> {
 +    for command in commands.iter().rev() {
 +        if let Command::Attack { target, .. } = command {
-+            return Some(target.as_str());
++            return Some(target);
 +        }
 +    }
 +    None

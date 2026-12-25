@@ -1,6 +1,7 @@
 ---
 open: src/forge.rs
 tests: src/main.rs
+ban: pub sharpness
 ---
 # Private Parts
 

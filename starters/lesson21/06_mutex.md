@@ -1,5 +1,6 @@
 ---
 crates: tokio
+must: spawn_blocking
 ---
 # Don't Hold the Lock
 

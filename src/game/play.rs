@@ -65,7 +65,7 @@ impl Game {
         let slow = if quest.package.is_some() { " (the first build downloads its crates)" } else { "" };
         println!("  {}", dim(format!("⚙ {doing}...{slow}")));
         flush();
-        let before = visit.learn(check::check(quest));
+        let before = visit.learn(check::check(self.world, quest));
         let won = visit.last.as_ref().is_some_and(|r| r.passed());
         window_title(&format!("{} {} · Rust Quest", if won { "✔" } else { "✘" }, quest.code));
         before

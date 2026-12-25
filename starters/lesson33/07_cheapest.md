@@ -61,7 +61,7 @@ a_big_land
 
 - `let costs: Vec<Vec<u32>> = map.lines().map(|row| row.chars().filter_map(|c| c.to_digit(10)).collect()).collect();`
 - Start with `open.push(Reverse((0, 0, 0)));` for price, x and y, and keep the best price for each place in a `HashMap`.
-- If you take the **last** field out of the heap, you have the lowest price. Return it.
+- If you take the **last** field out of the heap, you have the lowest price. Return it. This always happens, so write `unreachable!()` after the loop.
 - For each neighbor: `let new = price + costs[y][x]; if best.get(&(x, y)).is_none_or(|old| new < *old) { best.insert((x, y), new); open.push(Reverse((new, x, y))); }`
 
 ## Solution
@@ -80,8 +80,7 @@ a_big_land
 +        if (x, y) == goal {
 +            return price;
 +        }
-+        for (dx, dy) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
-+            let (Some(x), Some(y)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) else { continue };
++        for (x, y) in [(x + 1, y), (x.wrapping_sub(1), y), (x, y + 1), (x, y.wrapping_sub(1))] {
 +            let Some(cost) = costs.get(y).and_then(|row| row.get(x)) else { continue };
 +            let new = price + cost;
 +            if best.get(&(x, y)).is_none_or(|old| new < *old) {

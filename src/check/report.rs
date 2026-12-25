@@ -26,6 +26,7 @@ pub struct Report {
     pub failures: Vec<Failure>,
     pub tests: Option<Tests>,
     pub banned: Vec<(String, u32)>,
+    pub missing: Vec<String>,
     pub phase: u32,
 }
 
@@ -36,7 +37,7 @@ impl From<Verdict> for Report {
             Verdict::TestsFailed { output } => (vec![], failures(output)),
             _ => (vec![], vec![]),
         };
-        Report { verdict, notes, failures, tests: None, banned: vec![], phase: 1 }
+        Report { verdict, notes, failures, tests: None, banned: vec![], missing: vec![], phase: 1 }
     }
 }
 
@@ -82,7 +83,7 @@ impl Report {
     pub fn distance(&self) -> (u32, u32) {
         match &self.verdict {
             Verdict::Passed { .. } => (0, 0),
-            Verdict::Forbidden => (1, self.banned_words()),
+            Verdict::Forbidden => (1, self.banned_words() + self.missing.len() as u32),
             Verdict::TestsFailed { .. } => (1, self.failed_tests() + self.banned_words()),
             Verdict::WrongOutput { expected, got } => (1, wrong_lines(expected, got)),
             Verdict::Crashed { .. } | Verdict::TooSlow { .. } => (2, 1),

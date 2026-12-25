@@ -1,6 +1,7 @@
 ---
 crates: reqwest tokio
 uses: mock.rs
+must: Client or ClientBuilder
 ---
 # A Letter from Afar
 

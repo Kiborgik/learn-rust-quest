@@ -39,7 +39,7 @@ You write your first real tool. `ledger` stores a list of your things. The Colle
 | `list --sort amount` | the biggest amount first, equal amounts by name. Without `--sort`, it sorts by `name` |
 | `total` | "total: 16 gold" |
 
-Wrong commands come back as an `Err` from `clap`. Nothing may panic.
+Wrong commands come back as an `Err` from `clap`. They must not panic.
 
 ## Checks
 
@@ -178,10 +178,10 @@ the_books_are_json
 +        }
 +        Command::List { .. } if ledger.items.is_empty() => writeln!(out, "(empty)")?,
 +        Command::List { sort } => {
-+            let mut rows = ledger.items.iter().collect_vec();
-+            if let Sort::Amount = sort {
-+                rows.sort_by(|a, b| b.1.amount.cmp(&a.1.amount).then(a.0.cmp(b.0)));
-+            }
++            let rows = ledger.items.iter().sorted_by(|a, b| match sort {
++                Sort::Name => a.0.cmp(b.0),
++                Sort::Amount => b.1.amount.cmp(&a.1.amount).then(a.0.cmp(b.0)),
++            });
 +            for (item, entry) in rows {
 +                writeln!(out, "{item} x{} @{}", entry.amount, entry.price)?;
 +            }

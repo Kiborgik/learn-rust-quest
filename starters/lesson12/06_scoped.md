@@ -1,3 +1,6 @@
+---
+must: spawn
+---
 # Scoped Swarms
 
 > These bees always come back before the evening. So they can borrow things, and you don't have to copy anything.

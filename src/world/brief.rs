@@ -35,6 +35,7 @@ pub struct Settings {
     pub stage: Option<u32>,
     pub tests: Option<String>,
     pub ban: Vec<String>,
+    pub must: Vec<Vec<String>>,
     pub fight: Option<Fight>,
 }
 
@@ -183,6 +184,7 @@ impl Settings {
             let (key, value) = line.split_once(':').ok_or_else(|| format!("bad setting: {line}"))?;
             let value = value.trim();
             let words = || value.split_whitespace().map(String::from).collect();
+            let list = |text: &str, sign: &str| -> Vec<String> { text.split(sign).map(String::from).collect() };
             match key.trim() {
                 "open" => settings.open = Some(value.to_string()),
                 "uses" => settings.uses = words(),
@@ -191,7 +193,8 @@ impl Settings {
                 "package" => settings.package = Some(value.to_string()),
                 "stage" => settings.stage = Some(value.parse().map_err(|_| format!("bad stage: {value}"))?),
                 "tests" => settings.tests = Some(value.to_string()),
-                "ban" => settings.ban = value.split(", ").map(String::from).collect(),
+                "ban" => settings.ban = list(value, ", "),
+                "must" => settings.must = value.split(", ").map(|choice| list(choice, " or ")).collect(),
                 "fight" => settings.fight = Some(value.parse()?),
                 other => return Err(format!("unknown setting: {other}")),
             }
@@ -209,6 +212,7 @@ mod tests {
 open: src/forge.rs
 crates: serde toml
 ban: .clone(), for * in
+must: step_by, if let or matches!
 fight: phases 3 rounds
 ---
 # Sharp Edge
@@ -264,6 +268,7 @@ Because.
         assert_eq!(settings.open.as_deref(), Some("src/forge.rs"));
         assert_eq!(settings.crates, ["serde", "toml"]);
         assert_eq!(settings.ban, [".clone()", "for * in"]);
+        assert_eq!(settings.must, [vec!["step_by"], vec!["if let", "matches!"]]);
         assert_eq!(settings.fight.unwrap().kind, FightKind::Phases(3));
     }
 

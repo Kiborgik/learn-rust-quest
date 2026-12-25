@@ -13,7 +13,7 @@ println!("{bag:?}, took out {last:?}");
 ```
 
 - `vec![1, 2, 3]` makes a list with items in it.
-- `pop` gives an `Option`, because the list can be empty.
+- `pop` gives an `Option`, because the list can be empty. `unwrap()` takes the value out, and panics if there is none.
 - `bag[7]` **panics** when there is no item 7. `bag.get(7)` gives `None`.
 - `bag.remove(7)` removes an item. It panics too, if there is no item 7. `bag.try_remove(7)` gives `None`.
 - Also useful: `len`, `insert(0, x)`, `contains(&x)`, `is_empty`.

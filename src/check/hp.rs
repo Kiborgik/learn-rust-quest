@@ -104,6 +104,14 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_word_is_one_step_before_the_win() {
+        let mut report = Report::from(Verdict::Forbidden);
+        report.missing = vec!["match".into()];
+        let wrong = Report::from(Verdict::WrongOutput { expected: "a\nb".into(), got: "x".into() });
+        assert!(report.distance() < wrong.distance() && !report.passed());
+    }
+
+    #[test]
     fn compile_errors_can_be_hp() {
         let foe = Foe { strongest: 7, ..FOE };
         assert_eq!(left(&fight("errors heads"), &broken(3), &foe), (3, 7));

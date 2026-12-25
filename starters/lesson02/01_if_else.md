@@ -33,7 +33,7 @@ Fix the two broken decisions. The other tunnel is called "the dark tunnel".
 
 ```output
 The tunnel is lit.
-You take the golden tunnel.
+You take the dark tunnel.
 Ferris feels nervous.
 ```
 
@@ -48,7 +48,7 @@ Ferris feels nervous.
 ```diff
  fn main() {
      let torches = 3;
-     let gold = 120;
+     let gold = 80;
      let danger = 7;
 
 -    if torches {

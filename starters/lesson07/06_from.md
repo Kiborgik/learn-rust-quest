@@ -53,7 +53,8 @@ saves
 
 gold
     total_gold("SAVE:100", "25").unwrap() == 125
-    total_gold("nope", "25").unwrap_err().to_string() == "missing header"
+    let error: Box<dyn Error> = total_gold("nope", "25").unwrap_err();
+    error.to_string() == "missing header"
     total_gold("SAVE:100", "").unwrap_err().to_string() == "cannot parse integer from empty string"
 ```
 

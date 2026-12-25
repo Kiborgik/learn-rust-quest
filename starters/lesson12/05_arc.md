@@ -1,3 +1,6 @@
+---
+must: spawn
+---
 # Shared Honey
 
 > Many bees fill the same jar, so the jar needs many owners. But `Rc` doesn't work with threads.

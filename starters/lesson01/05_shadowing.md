@@ -1,3 +1,6 @@
+---
+ban: mut
+---
 # Shadow of the Scroll
 
 > A messenger brings your new level, written as text. You need a number.
@@ -30,10 +33,12 @@ Make it print:
 Level up! You are now level 8
 ```
 
+Don't use `mut`.
+
 ## Hints
 
-- "type annotations needed" means: Rust can't tell which number type you want.
-- Put the type on the new variable: `let level: u32 = level.trim()...`
+- "expected `&str`, found `u32`" means: the text becomes a number, so the type changes.
+- Write `let` again, on both lines: `let level = level.trim()...`
 
 ## Solution
 
@@ -41,8 +46,11 @@ Level up! You are now level 8
  fn main() {
      let level = " 7 ";
 
--    let level = level.trim().parse().expect("the scroll is unreadable");
-+    let level: u32 = level.trim().parse().expect("the scroll is unreadable");
+-    level = level.trim().parse::<u32>().expect("the scroll is unreadable");
++    let level = level.trim().parse::<u32>().expect("the scroll is unreadable");
+
+-    level = level + 1;
++    let level = level + 1;
 ```
 
 ## Quiz

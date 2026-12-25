@@ -11,6 +11,8 @@ Before you write a function, choose the right type for its parameter. What does 
 | changes it for the caller | `&mut T` |
 | keeps it | `T` |
 
+`T` stands for any type.
+
 This file has no functions yet. The tests show how each function is **called**. For example, `add_title(&mut name)` means that the function may change the name.
 
 ## Task

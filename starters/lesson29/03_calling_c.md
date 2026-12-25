@@ -1,3 +1,6 @@
+---
+must: abs, strlen
+---
 # Calling C
 
 > The oldest scrolls are written in C. They still work, and you can use them from Rust.

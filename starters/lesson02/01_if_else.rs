@@ -1,6 +1,6 @@
 fn main() {
     let torches = 3;
-    let gold = 120;
+    let gold = 80;
     let danger = 7;
 
     if torches {

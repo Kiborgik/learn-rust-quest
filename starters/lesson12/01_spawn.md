@@ -1,3 +1,6 @@
+---
+must: spawn
+---
 # The First Bee
 
 > Thousands of bees work in the Hive, all at the same time. You start with one bee, and wait until it comes back.

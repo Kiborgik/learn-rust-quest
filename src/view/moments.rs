@@ -169,6 +169,12 @@ pub fn goodbye(quests: usize, xp: u32, save: &Save) {
     println!("\n  🦀 Saved. {} to continue.\n", bold("cargo run"));
 }
 
+pub fn better_order() {
+    println!("\n  {}", bold(cyan("⬆ A BETTER ORDER")));
+    say(2, lines::BETTER_ORDER, as_is);
+    say(2, lines::START_AGAIN, dim);
+}
+
 pub fn improved_quests(quests: &[&Quest]) {
     println!("\n  {}", bold(cyan("⬆ QUESTS IMPROVED")));
     say(

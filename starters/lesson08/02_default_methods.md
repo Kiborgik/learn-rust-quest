@@ -56,6 +56,24 @@ elder_uses_defaults
 sage_overrides
     Sage.teach() == "The Sage teaches everything"
     Sage.wisdom() == 1000
+
+struct Crab;
+
+impl Mentor for Crab {
+    fn name(&self) -> String {
+        "Ferris".into()
+    }
+    fn subject(&self) -> String {
+        "claws".into()
+    }
+    fn years(&self) -> u32 {
+        2
+    }
+}
+
+a_new_mentor_gets_both
+    Crab.teach() == "Ferris teaches claws"
+    Crab.wisdom() == 20
 ```
 
 ## Hints

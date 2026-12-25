@@ -9,7 +9,7 @@ Now you use everything from this region: a struct with a map, a list and a few m
 Write `struct Shop` with three fields: `stock: HashMap<String, u32>`, `gold: u32` and `log: Vec<String>`. Then its methods:
 
 - `Shop::new(gold)` starts with that gold, an empty stock and an empty log.
-- `restock(item, amount)` adds to what is already there.
+- `restock(item, amount)` adds to what is already there. An item is always one word.
 - `quantity(item)` is the amount in stock, 0 for unknown items.
 - `sell(item, amount, price_each)` returns `false` and changes nothing if there isn't enough. Otherwise it lowers the stock, adds the gold, writes "sold 2 apple" into the log and returns `true`. An item that hits 0 is **removed** from the map.
 - `inventory_report()` lists everything in alphabetical order: "apple x3, bread x1".

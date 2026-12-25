@@ -1,3 +1,6 @@
+---
+must: qsort
+---
 # C Calls You Back
 
 > An old machine can sort everything. But again and again it stops and asks you: "Which of these two comes first?"

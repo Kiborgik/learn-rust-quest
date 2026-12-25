@@ -1,3 +1,6 @@
+---
+must: step_by
+---
 # Counting Crystals
 
 > The walls are full of crystals. A goblin wants to count them for you. But he is bad at math.
@@ -15,6 +18,8 @@ for coin in [10, 20] {
     print!("{coin} ");
 }
 ```
+
+`print!` works like `println!`, but stays on the line.
 
 | Range | Gives |
 |---|---|

@@ -1,6 +1,7 @@
 ---
 open: src/main.rs
 crates: clap
+ban: version =
 ---
 # Read the Manual
 

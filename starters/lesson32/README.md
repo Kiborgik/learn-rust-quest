@@ -39,7 +39,7 @@ mod tests {
 | `cargo test` | runs all tests |
 | `cargo test double` | only those with "double" in the name |
 | `cargo test -- --no-capture` | shows what they print |
-| `RUST_BACKTRACE=1 cargo test` | shows which functions were called before a panic |
+| `RUST_BACKTRACE=1 cargo test` | shows which functions were called before a panic. In PowerShell: `$env:RUST_BACKTRACE=1; cargo test` |
 
 ## Where many bugs are
 

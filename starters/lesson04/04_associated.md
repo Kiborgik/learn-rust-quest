@@ -1,3 +1,6 @@
+---
+must: Self::new
+---
 # A Guild of Your Own
 
 > You want to start a guild. You need a name and 100 gold. A guild can have 50 members, and no more.
@@ -27,7 +30,7 @@ chest.fill();
 println!("{} coins, locked: {}", chest.coins, chest.locked);
 ```
 
-`Self` is short for the type you are in, here `Chest`. Constants need it too: `Self::MAX_COINS`.
+`Self` is short for the type you are in, here `Chest`. A `const` is a value that never changes. It needs `Self` too: `Self::MAX_COINS`.
 
 ## Task
 

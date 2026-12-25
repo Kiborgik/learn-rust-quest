@@ -1,7 +1,7 @@
 use super::starters::{EDITION, Piece, pieces};
 use super::versions::{Versions, content_hash};
 use super::{BACKUP, exercises, home};
-use crate::world::{Quest, World};
+use crate::world::{Quest, World, without_number};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -33,6 +33,7 @@ pub struct Synced<'a> {
 
 pub fn sync(world: &World) -> io::Result<Synced<'_>> {
     let mut versions = Versions::load();
+    follow_quests(world, &mut versions)?;
     let mut synced = Synced { created: 0, updated: vec![] };
     let mut in_use = BTreeSet::new();
     for quest in world.quests() {
@@ -63,6 +64,22 @@ pub fn sync(world: &World) -> io::Result<Synced<'_>> {
     versions.save()?;
     write_if_changed(&exercises().join("Cargo.toml"), &editor_manifest(world))?;
     Ok(synced)
+}
+
+fn follow_quests(world: &World, versions: &mut Versions) -> io::Result<()> {
+    let known = versions.paths();
+    for quest in world.quests().filter(|quest| quest.package.is_none()) {
+        let target = exercises().join(&quest.open);
+        if target.exists() {
+            continue;
+        }
+        let same_quest = |path: &&String| without_number(path) == without_number(&quest.open);
+        let Some(old) = known.iter().filter(same_quest).find(|path| exercises().join(path).is_file()) else { continue };
+        let source = exercises().join(old);
+        versions.follow(old, &quest.open, content_hash(&read(&source)?));
+        fs::rename(&source, &target).map_err(|e| named(&source, &e))?;
+    }
+    Ok(())
 }
 
 fn clear_out(in_use: &BTreeSet<String>, versions: &mut Versions) -> io::Result<()> {
@@ -260,6 +277,25 @@ mod tests {
         assert_eq!(text("lesson01/kept/a.rs").unwrap(), "mine");
         assert!(!exercises().join("lesson01/gone").exists());
         assert!(has_update(world, quest(world, VARIABLES)) && !has_update(world, quest(world, HELLO)));
+    }
+
+    #[test]
+    fn a_file_follows_its_quest_to_the_new_number() {
+        let _home = empty_home();
+        let world = world::open().unwrap();
+        let mut versions = Versions::default();
+        let old_places = [("lesson01/77_hello.rs", "mine"), ("lesson01/78_variables.rs", "old")];
+        for (path, now) in old_places {
+            put(path, now);
+            versions.set(path, content_hash(b"old"));
+        }
+        versions.save().unwrap();
+
+        sync(world).unwrap();
+        assert_eq!(text(HELLO).as_deref(), Some("mine"));
+        assert!(has_update(world, quest(world, HELLO)));
+        assert_ne!(text(VARIABLES).as_deref(), Some("old"));
+        assert!(old_places.iter().all(|(path, _)| text(path).is_none()));
     }
 
     #[test]

@@ -156,6 +156,16 @@ fn restore_and_reset_ask_before_they_act() {
 }
 
 #[test]
+fn a_better_order_is_announced_once() {
+    let _home = files::empty_home();
+    let world = new_world();
+    Save::parse("xp=70\nat=l1_77_hello\n").store().unwrap();
+    let save = session(world, &["h", "q"]);
+    assert!(save.at == FIRST && save.hinted.is_empty());
+    assert!(session(world, &["h", "q"]).hinted.contains(FIRST));
+}
+
+#[test]
 fn an_answered_echo_moves_into_the_future() {
     let _home = files::empty_home();
     let world = new_world();

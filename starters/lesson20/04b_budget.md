@@ -41,7 +41,7 @@ Async libraries write their timeouts in this way.
 
 Write `Budget` and the function `with_budget(max, future)`.
 
-- It polls the inner future at most `max` times.
+- It polls the inner future at most `max` times. `max` is at least 1.
 - If the future is ready in time, the result is `Some(value)`.
 - If it isn't ready after the last poll, the result is `None`, at once.
 

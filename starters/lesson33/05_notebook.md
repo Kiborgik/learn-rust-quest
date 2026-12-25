@@ -32,7 +32,7 @@ Now `ways(90)` needs only 90 steps. This is called **dynamic programming**. It i
 
 ## Task
 
-`fewest_coins` returns the smallest number of coins that make exactly this amount. You can use each kind of coin as often as you want. If it isn't possible, return `None`.
+`fewest_coins` returns the smallest number of coins that make exactly this amount. You can use each kind of coin as often as you want. If it isn't possible, return `None`. Every coin is at least 1.
 
 Don't always take the biggest coin first. With the coins [1, 3, 4], 6 gold is 3 + 3, and not 4 + 1 + 1.
 

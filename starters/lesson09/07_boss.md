@@ -58,6 +58,8 @@ totals
 heroes
     top_hero(&log()) == Some(String::from("Ferris"))
     top_hero(&[]) == None
+    let tie: Vec<Hit> = log().into_iter().filter(|hit| hit.hero != "Ferris").collect();
+    top_hero(&tie) == Some(String::from("Lumi"))
     crit_report(&log()) == ["Ferris crit for 40", "Lumi crit for 30"]
 
 strikes
@@ -69,6 +71,7 @@ strikes
 snake_scales
     scales(5, 5) == [5, 16, 49, 48, 45]
     scales(1, 3) == [1, 4, 13]
+    scales(5, 0).is_empty()
 ```
 
 ## Hints
@@ -114,7 +117,7 @@ snake_scales
 -    let mut best = None;
 -    let mut most = 0;
 -    for (hero, damage) in damage_by_hero(log) {
--        if damage > most {
+-        if damage >= most {
 -            most = damage;
 -            best = Some(hero);
 -        }
@@ -142,12 +145,14 @@ snake_scales
 +    log.array_windows().map(|[a, b]| a.damage + b.damage).max().unwrap_or(0)
 @@
  fn scales(start: u32, count: usize) -> Vec<u32> {
--    let mut sizes = vec![start];
+-    let mut sizes = Vec::new();
+-    let mut size = start;
 -    loop {
 -        if sizes.len() >= count {
 -            return sizes;
 -        }
--        sizes.push(sizes[sizes.len() - 1] * 3 % 100 + 1);
+-        sizes.push(size);
+-        size = size * 3 % 100 + 1;
 -    }
 +    std::iter::successors(Some(start), |n| Some(n * 3 % 100 + 1)).take(count).collect()
 ```

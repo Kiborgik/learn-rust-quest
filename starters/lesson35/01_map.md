@@ -52,6 +52,7 @@ bad_maps
     Map::parse("") == Err(MapError::Empty)
     Map::parse("###\n##") == Err(MapError::Crooked { row: 2 })
     Map::parse("#?#") == Err(MapError::Unknown { sign: '?' })
+    Map::parse("##\né#") == Err(MapError::Unknown { sign: 'é' })
 
 digging
     let mut map = Map::solid(3, 2);
@@ -87,10 +88,10 @@ drawing_on_top
 +
      pub fn parse(text: &str) -> Result<Map, MapError> {
 -        todo!()
-+        let width = text.lines().next().ok_or(MapError::Empty)?.len();
++        let width = text.lines().next().ok_or(MapError::Empty)?.chars().count();
 +        let mut tiles = Vec::new();
 +        for (row, line) in (1..).zip(text.lines()) {
-+            if line.len() != width {
++            if line.chars().count() != width {
 +                return Err(MapError::Crooked { row });
 +            }
 +            for sign in line.chars() {

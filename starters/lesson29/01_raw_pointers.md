@@ -1,3 +1,6 @@
+---
+must: unsafe
+---
 # Two Halves of One List
 
 > You are in the deepest cellar of Rust. Here you can do things that the compiler can't check. So you have to check them yourself.
@@ -14,7 +17,7 @@ unsafe {
 println!("{numbers:?}");
 ```
 
-`*const T` and `*mut T` are like pointers in C. They have no lifetime. They can be null, or they can point to freed memory. You can **make** such a pointer in safe code. But you can only **use** it in `unsafe`. For a single value, write `&raw mut hp`.
+`*const T` and `*mut T` are like pointers in C. They have no lifetime. They can be null, or they can point to freed memory. You can **make** such a pointer in safe code. But you can only **use** it in `unsafe`. For a single value, write `&raw mut hp`. `slice::from_raw_parts_mut(pointer, len)` makes a slice from a pointer.
 
 Why do we need this? Some code is correct, but the compiler can't see it. Two `&mut` to different halves of a slice are fine. But the compiler only sees two `&mut` to the same slice.
 

@@ -14,6 +14,8 @@ After a `:` in the `{}` you write how the value should look:
 | `{:04}` | filled up with zeros |
 | `{:#x}` `{:#010b}` | hexadecimal, binary |
 
+The `#` adds `0x` or `0b` in front of the number.
+
 It works with names too:
 
 ```rust

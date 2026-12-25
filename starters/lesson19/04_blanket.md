@@ -36,7 +36,16 @@ But then you can't write a second `impl` for one of these types. Rust wouldn't k
 ## Checks
 
 ```checks
+struct Crab;
+
+impl fmt::Display for Crab {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "a crab")
+    }
+}
+
 everything_describes
+    Crab.describe() == "<<a crab>>"
     7.describe() == "<<7>>"
     "crab".describe() == "<<crab>>"
     2.5.describe() == "<<2.5>>"

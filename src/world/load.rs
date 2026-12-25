@@ -98,6 +98,11 @@ pub fn step(name: &str) -> &str {
     name.split('_').next().unwrap_or_default().trim_start_matches('0')
 }
 
+pub fn without_number(place: &str) -> Option<(&str, &str)> {
+    let (region, name) = place.split_once(['/', '_'])?;
+    Some((region, name.split_once('_')?.1))
+}
+
 fn crates(root: &Path) -> Result<BTreeMap<String, String>, String> {
     Ok(read(&root.join(CRATES))?
         .lines()

@@ -145,6 +145,7 @@ They stand between two `---` lines at the top of the brief.
 | `test crates: rstest` | the same, only for tests |
 | `tests: tests/api.rs` | puts the checks into a file of their own |
 | `ban: .clone(), for * in` | code that must not appear in the solution |
+| `must: rename, sync_all or sync_data` | code that the player has to add. `or` gives a choice, and the page has to name the first word |
 | `package: dungeon` | several quests share this package |
 | `stage: 3` | the third quest of that package. Checks of earlier stages must stay green |
 | `fight: score 100 rage` | how a boss loses HP |
@@ -169,6 +170,8 @@ a storm. If it is like the last boss, look for another idea.
 
 - A quest **fails as shipped**, and its solution wins. The brief teaches everything
   that you need for it.
+- A solution only uses methods and macros that this page or an earlier one has shown.
+  A test looks for that.
 - The example in the lesson has another theme than the task. If not, people only
   copy it.
 - Teach the newest stable Rust. When a release comes out, read its notes. Is there
@@ -223,6 +226,10 @@ Just change it. The game remembers which version each file came from. After a
 that are no longer part of the game, and offers `restore` for the rest.
 `src/starter_hashes.txt` lists the files of the first releases, which had no
 such memory. The list is complete, don't add to it.
+
+If another order is better, give a quest a new number, but keep its name. Saves and
+files find it by the name. This only works for quests of one file. Folders and
+regions keep their number.
 
 The numbers in `starters/crates.toml` are the versions that were tested. New
 players get the newest crates that fit. Everybody else keeps the ones in their

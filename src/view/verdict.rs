@@ -47,11 +47,16 @@ pub fn verdict(report: &Report, turn: u32) {
             shout(red, &["The Rust tools did not start."]);
             say(2, problem, as_is);
         }
+        Verdict::Forbidden if report.banned.is_empty() => println!("\n  {}\n", bold(green(lines::RIGHT_RESULT))),
         Verdict::Forbidden => shout(yellow, lines::FORBIDDEN),
     }
     if report.built() && !report.banned.is_empty() {
         let words = report.banned.iter().map(|(word, count)| format!("`{word}` ×{count}"));
         say(2, &format!("Not allowed here: {}", words.collect::<Vec<_>>().join(", ")), as_is);
+    }
+    if !report.missing.is_empty() {
+        let words: Vec<String> = report.missing.iter().map(|word| format!("`{word}`")).collect();
+        say(2, &format!("One more step: use {} here.", words.join(" and ")), as_is);
     }
 }
 

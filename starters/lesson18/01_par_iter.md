@@ -1,5 +1,6 @@
 ---
 crates: rayon
+must: into_par_iter or par_iter or par_bridge
 ---
 # One Word Faster
 

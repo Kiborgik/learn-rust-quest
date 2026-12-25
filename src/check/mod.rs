@@ -9,7 +9,7 @@ pub use report::{Report, Verdict};
 
 use crate::files::{self, EDITION, Piece};
 use crate::lex;
-use crate::world::{FightKind, Quest};
+use crate::world::{FightKind, Quest, World};
 use process::Finished;
 use report::{Tests, count_tests, same_text, tidy};
 use std::path::{Path, PathBuf};
@@ -27,7 +27,7 @@ const PAGE: &str = ".md";
 const PAGE_TEST: &str = "\n```rust";
 const TEST_MARKS: &[&str] = &["#[test]", "#[tokio::test", "#[rstest]"];
 
-pub fn check(quest: &Quest) -> Report {
+pub fn check(world: &World, quest: &Quest) -> Report {
     let folder = &files::exercises();
     let mut report = match build(quest, folder) {
         Ok(notes) => Report { notes, ..play(quest, folder) },
@@ -36,9 +36,13 @@ pub fn check(quest: &Quest) -> Report {
     for failure in &mut report.failures {
         failure.test = heading_above(folder, &failure.test).unwrap_or(std::mem::take(&mut failure.test));
     }
-    report.banned = banned(quest, &sources(quest, folder));
-    if report.passed() && !report.banned.is_empty() {
-        report.verdict = Verdict::Forbidden;
+    let own = sources(quest, folder);
+    report.banned = banned(quest, &own);
+    if report.passed() {
+        report.missing = missing(&quest.brief.settings.must, &own, &shipped(world, quest));
+        if !report.banned.is_empty() || !report.missing.is_empty() {
+            report.verdict = Verdict::Forbidden;
+        }
     }
     report
 }
@@ -199,11 +203,25 @@ fn judge(quest: &Quest, mut command: Command) -> Report {
 }
 
 fn banned(quest: &Quest, sources: &[String]) -> Vec<(String, u32)> {
-    let own_code = |text: &String| text.split(TEST_MODULE).next().unwrap_or(text).to_string();
-    let code: Vec<String> = sources.iter().map(own_code).collect();
-    let count = |word: &String| code.iter().map(|text| lex::count(text, word)).sum();
     let words = quest.brief.settings.ban.iter();
-    words.map(|word| (word.clone(), count(word))).filter(|(_, count)| *count > 0).collect()
+    words.map(|word| (word.clone(), count(sources, word))).filter(|(_, count)| *count > 0).collect()
+}
+
+fn missing(words: &[Vec<String>], own: &[String], shipped: &[String]) -> Vec<String> {
+    let is_added = |word: &String| count(own, word) > count(shipped, word);
+    words.iter().filter(|choice| !choice.iter().any(is_added)).map(|choice| choice[0].clone()).collect()
+}
+
+fn count(sources: &[String], word: &str) -> u32 {
+    let own_code = |text: &String| lex::count(text.split(TEST_MODULE).next().unwrap_or(text), word);
+    sources.iter().map(own_code).sum()
+}
+
+fn shipped(world: &World, quest: &Quest) -> Vec<String> {
+    let is_code = |piece: &Piece| piece.path.ends_with(RUST) && (quest.package.is_some() || piece.path == quest.open);
+    let mut pieces = files::pieces(world, quest).unwrap_or_default();
+    pieces.retain(is_code);
+    pieces.into_iter().map(|piece| String::from_utf8_lossy(&piece.data).into_owned()).collect()
 }
 
 fn sources(quest: &Quest, folder: &Path) -> Vec<String> {
@@ -223,6 +241,16 @@ mod tests {
     use crate::{view, world};
 
     #[test]
+    fn a_word_only_counts_if_the_player_adds_it() {
+        let words = [vec!["match"], vec!["step_by", "rev"], vec!["loop"]];
+        let words = words.map(|choice| choice.into_iter().map(String::from).collect::<Vec<_>>());
+        let shipped = ["fn a() { match 1 {} }\nmod tests { fn b() { match 2 {} } }".to_string()];
+        let own = ["fn a() { match 1 {} }\nfn b() { match 2 {} }\nfn c() { x.rev(); }".to_string()];
+        assert_eq!(missing(&words, &shipped, &shipped), ["match", "step_by", "loop"]);
+        assert_eq!(missing(&words, &own, &shipped), ["loop"]);
+    }
+
+    #[test]
     #[ignore = "builds every quest twice"]
     fn every_quest_starts_broken_and_can_be_won() {
         let _home = files::empty_home();
@@ -233,7 +261,7 @@ mod tests {
         assert!(!quests.is_empty(), "there is no region {only:?}");
         let mut problems = Vec::new();
         for quest in quests {
-            let report = check(quest);
+            let report = check(world, quest);
             match &report.verdict {
                 Verdict::Passed { .. } => problems.push(format!("{} is solved as shipped", quest.id)),
                 Verdict::NoTool { problem } => problems.push(format!("{}: {problem}", quest.id)),
@@ -245,7 +273,7 @@ mod tests {
                 problems.push(format!("{}: {problem}", quest.id));
                 continue;
             }
-            let report = check(quest);
+            let report = check(world, quest);
             if !report.passed() || !report.warnings().is_empty() {
                 view::verdict(&report, 0);
                 view::result(&report);

@@ -30,7 +30,7 @@ In this quest, `as_bytes()` gives the text as numbers, and `b' '` is the number 
 ## Task
 
 1. `first_word` also returns the space. Fix it.
-2. `middle` returns everything except the first and the last item.
+2. `middle` returns everything except the first and the last item. There are always at least two.
 3. `sum` adds up all numbers in a slice.
 4. `keep_first_word` reads text that was just deleted. Return a `String` that you own.
 

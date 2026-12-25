@@ -68,14 +68,14 @@ query
 ## Hints
 
 - `:id` is the old way to write it. Today it's `{id}`.
-- `q.name` is an `Option<String>`. `unwrap_or` or `as_deref().unwrap_or("stranger")` helps.
+- `q.name` is an `Option<String>`, so `q.name.unwrap_or("stranger".to_string())`.
 
 ## Solution
 
 ```diff src/lib.rs
  async fn greet(Query(q): Query<Greet>) -> String {
 -    todo!()
-+    format!("Ahoy, {}!", q.name.as_deref().unwrap_or("stranger"))
++    format!("Ahoy, {}!", q.name.unwrap_or("stranger".to_string()))
 @@
  pub fn app() -> Router {
 -    Router::new().route("/ships/:id", get(ship)).route("/greet", get(greet))

@@ -20,7 +20,7 @@ fn main() -> io::Result<()> {
 }
 ```
 
-There are **two** `?` here. The folder can be missing. And reading each entry can fail, too.
+There are **three** `?` here. The folder can be missing. And reading an entry or its size can fail, too.
 
 If an entry is a folder, your function can call itself for this folder. This is called **recursion**.
 

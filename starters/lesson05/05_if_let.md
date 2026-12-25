@@ -1,3 +1,6 @@
+---
+must: if let, matches!
+---
 # Quick Glances
 
 > Sometimes you only want to know one thing: is something there or not?
@@ -26,7 +29,7 @@ let mut stack = vec![1, 2, 3];
 while let Some(top) = stack.pop() {
     println!("{top}");
 }
-println!("{}", matches!(Some(7), Some(n) if n > 5));
+println!("{}", matches!(Some(7), Some(_)));
 ```
 
 `vec![1, 2, 3]` is a list that can grow and shrink. `pop` removes the last item and returns it, or gives `None`.

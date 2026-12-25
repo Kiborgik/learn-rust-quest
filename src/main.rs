@@ -57,11 +57,12 @@ fn run(command: &str, place: &str, sure: bool) -> Result<bool, String> {
     if synced.created > 0 {
         println!("{}", ui::dim(format!("Copied {} files to exercises/.", synced.created)));
     }
-    let save = Save::load();
+    let mut save = Save::load();
+    save.heal(world);
     match command {
         "play" => Game::new(world, Input::listen()).run(None, &synced.updated),
         "go" => Game::new(world, Input::listen()).run(Some(find(world, &save, place)?), &synced.updated),
-        "check" => return Ok(check_once(find(world, &save, place)?)),
+        "check" => return Ok(check_once(world, find(world, &save, place)?)),
         "map" => {
             view::header(world, &save);
             view::map(world, &save, world.quest(&save.at).map(|q| world.region_of(q)));
@@ -81,8 +82,8 @@ fn find(world: &'static World, save: &Save, place: &str) -> Result<&'static Ques
     there.ok_or_else(|| format!("No quest or region called `{place}`. See `cargo run -- map`."))
 }
 
-fn check_once(quest: &Quest) -> bool {
-    let report = check::check(quest);
+fn check_once(world: &World, quest: &Quest) -> bool {
+    let report = check::check(world, quest);
     println!("{} {}", ui::bold(&quest.code), quest.brief.title);
     view::verdict(&report, 0);
     view::result(&report);

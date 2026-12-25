@@ -4,6 +4,7 @@ stage: 4
 open: src/client.rs
 uses: board.rs
 crates: reqwest
+must: timeout
 ---
 # A Client for the Board
 
@@ -24,7 +25,7 @@ The tests start your real server on a free port.
 
 ## Task
 
-In `src/client.rs`, give `GuildClient` its fields and write its methods: `new`, `list`, `add`, `get`, `finish` and `summary`. There is one method for each route. A request stops after 5 seconds.
+In `src/client.rs`, give `GuildClient` its fields and write its methods: `new`, `list`, `add`, `get`, `finish` and `summary`. There is one method for each route. Each request has a `timeout` of 5 seconds.
 
 ## Checks
 

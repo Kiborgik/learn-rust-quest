@@ -1,3 +1,6 @@
+---
+must: continue
+---
 # The Nested Mines
 
 > An old mine has many tunnels. Stones block some of them. Some gems are cursed. Be careful.

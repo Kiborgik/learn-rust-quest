@@ -139,10 +139,6 @@ phase_4_tower
 ```
 
 ```diff src/notation.rs
-+fn number<T: std::str::FromStr>(text: &str) -> Result<T, ParseError> {
-+    text.parse().map_err(|_| ParseError::BadNumber(text.trim_start_matches('+').to_string()))
-+}
-+
  pub fn parse(text: &str) -> Result<Roll, ParseError> {
 -    todo!()
 +    let text = text.trim();
@@ -154,11 +150,13 @@ phase_4_tower
 +        Some(i) => rest.split_at(i),
 +        None => (rest, "0"),
 +    };
-+    let count = if count.is_empty() { 1 } else { number(count)? };
++    let bad = |part: &str| ParseError::BadNumber(part.to_string());
++    let count = if count.is_empty() { 1 } else { count.parse().map_err(|_| bad(count))? };
 +    if count == 0 {
-+        return Err(ParseError::BadNumber("0".to_string()));
++        return Err(bad("0"));
 +    }
-+    let (sides, bonus) = (number(sides)?, number(bonus)?);
++    let sides = sides.parse().map_err(|_| bad(sides))?;
++    let bonus = bonus.parse().map_err(|_| bad(bonus.trim_prefix('+')))?;
 +    let die = Die::new(sides).ok_or(ParseError::BadDie(sides))?;
 +    Ok(Roll { count, die, bonus })
 @@
