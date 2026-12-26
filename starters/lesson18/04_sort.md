@@ -1,4 +1,5 @@
 ---
+skill: Parallel sorting | `par_sort_by` is stable: equal items keep their order.
 crates: rayon
 must: par_sort_by or par_sort_by_key or par_sort_unstable_by or par_sort_unstable_by_key
 ---

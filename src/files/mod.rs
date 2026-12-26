@@ -1,19 +1,22 @@
 mod checks;
-#[cfg(test)]
 mod solve;
 mod starters;
 mod versions;
 mod workspace;
 
+pub use checks::own_code;
 #[cfg(test)]
 pub use solve::solve;
+pub use solve::{Solved, solution};
 pub use starters::{EDITION, Piece, pieces};
-pub use workspace::{files_under, has_update, newest_change, restore, restore_all, sync};
+pub use workspace::{empty, files_under, has_update, newest_change, put, restore, restore_all, snapshot, sync};
 
+use crate::world::Quest;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 pub const BACKUP: &str = ".quest/backup";
+#[cfg(test)]
 const TEST_HOME: &str = "target/test-home";
 
 static HOME: OnceLock<PathBuf> = OnceLock::new();
@@ -30,12 +33,28 @@ pub fn repo() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR"))
 }
 
-pub fn home() -> &'static Path {
-    HOME.get_or_init(|| if cfg!(test) { repo().join(TEST_HOME) } else { repo().into() })
+pub fn home() -> PathBuf {
+    HOME.get().cloned().unwrap_or_else(usual_home)
+}
+
+#[cfg(not(test))]
+fn usual_home() -> PathBuf {
+    repo().into()
+}
+
+#[cfg(test)]
+fn usual_home() -> PathBuf {
+    let thread = std::thread::current();
+    let test = thread.name().and_then(|name| name.rsplit("::").next()).expect("the thread of a test has its name");
+    repo().join(TEST_HOME).join(test)
 }
 
 pub fn starters() -> PathBuf {
     repo().join("starters")
+}
+
+fn source_of(quest: &Quest) -> PathBuf {
+    if quest.is_own() { home() } else { starters() }
 }
 
 pub fn exercises() -> PathBuf {
@@ -51,13 +70,10 @@ pub fn build_folder() -> PathBuf {
 }
 
 #[cfg(test)]
-pub fn empty_home() -> std::sync::MutexGuard<'static, ()> {
-    static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let guard = ONE_AT_A_TIME.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    assert!(home().ends_with(TEST_HOME), "tests stay away from the player's files");
+pub fn empty_home() {
     for file in files_under(&exercises()).unwrap_or_default() {
         let _ = std::fs::remove_file(exercises().join(file));
     }
     let _ = std::fs::remove_dir_all(save_folder());
-    guard
+    let _ = std::fs::remove_dir_all(home().join(crate::world::OWN_FOLDER));
 }

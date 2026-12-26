@@ -1,3 +1,6 @@
+---
+skill: Bytes and characters | `len` counts bytes. `chars().count()` counts characters.
+---
 # Letters and Bytes
 
 > A writer copies letters from many languages. Some letters need one byte, others need four. So it isn't easy to count them.

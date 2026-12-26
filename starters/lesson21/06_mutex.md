@@ -1,4 +1,5 @@
 ---
+skill: Locks and await | Never hold a `Mutex` during an `.await`.
 crates: tokio
 must: spawn_blocking
 ---

@@ -1,4 +1,5 @@
 ---
+skill: MaybeUninit | Rust doesn't drop an empty cell. You have to know which are full.
 fight: score 40 souls
 ---
 # The Chained Demon

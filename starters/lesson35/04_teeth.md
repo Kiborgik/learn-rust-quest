@@ -1,8 +1,10 @@
 ---
+skill: Data instead of code | A new monster is one more line in a table.
 package: dungeon
 stage: 4
 open: src/monsters.rs
 uses: levels.rs
+golden: with matches!
 ---
 # Monsters
 

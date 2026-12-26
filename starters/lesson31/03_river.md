@@ -1,5 +1,7 @@
 ---
+skill: Reading line by line | A `BufReader` keeps only one line in memory.
 uses: cellar.rs
+golden: with .enumerate
 ---
 # Line by Line
 

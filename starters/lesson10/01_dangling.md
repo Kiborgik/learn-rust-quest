@@ -1,4 +1,5 @@
 ---
+skill: Dangling references | Rust never lets a reference live longer than its value.
 ban: .clone()
 ---
 # Ghost References

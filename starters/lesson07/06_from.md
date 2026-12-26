@@ -1,3 +1,6 @@
+---
+skill: Converting errors | With an `impl From`, `?` converts the error for you.
+---
 # From One Error to Another
 
 > `?` can turn one kind of error into another. But first you have to show it how.

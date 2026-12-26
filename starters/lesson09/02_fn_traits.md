@@ -1,3 +1,6 @@
+---
+skill: Fn, FnMut, FnOnce | A closure reads, changes, or uses up what it captured.
+---
 # Three Kinds of Closures
 
 > There are three kinds of closures. The first only reads. The second changes something. The third takes a value for itself.

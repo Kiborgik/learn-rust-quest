@@ -1,4 +1,5 @@
 ---
+skill: POST | `.json(&value)` sends your value as JSON.
 crates: reqwest serde serde_json tokio
 uses: mock.rs
 ---

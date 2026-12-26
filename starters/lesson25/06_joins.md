@@ -1,4 +1,5 @@
 ---
+skill: Joins | A `LEFT JOIN` keeps rows without a partner, as an `Option`.
 uses: vault.rs
 crates: sqlx tokio
 ---

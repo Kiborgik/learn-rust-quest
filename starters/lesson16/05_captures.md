@@ -1,4 +1,5 @@
 ---
+skill: Named groups | `(?<name>...)` gives a part of the match a name.
 crates: regex
 ---
 # Groups with Names

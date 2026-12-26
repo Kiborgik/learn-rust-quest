@@ -1,3 +1,6 @@
+---
+skill: Operator traits | `+`, `==` and `{}` are traits, so your type can have them.
+---
 # Print, Add and Sort
 
 > You have types of your own now. With a few traits, you can print, add and sort them like numbers.

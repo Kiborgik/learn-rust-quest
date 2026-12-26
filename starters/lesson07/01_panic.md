@@ -1,3 +1,6 @@
+---
+skill: Panic | `panic!` is for bugs in your code, not for bad input.
+---
 # When All Is Lost
 
 > You walk over an old bridge. If it breaks, you can't save it. But you can shout what happened, so that others know.

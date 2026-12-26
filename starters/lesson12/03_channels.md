@@ -1,3 +1,6 @@
+---
+skill: Channels | A channel carries values from many threads to one receiver.
+---
 # Message Bees
 
 > Each bee flies out and comes back with a message. The hive waits until all bees are back.

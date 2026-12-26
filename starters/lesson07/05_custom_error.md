@@ -1,4 +1,5 @@
 ---
+skill: Your own errors | An error enum tells the caller which error it is.
 uses: costs.rs
 ---
 # Give It a Name

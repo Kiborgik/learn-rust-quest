@@ -1,4 +1,5 @@
 ---
+skill: Fork and join | `rayon::join` runs two jobs at once. Small jobs stay whole.
 crates: rayon
 must: join
 ---

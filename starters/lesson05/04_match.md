@@ -1,3 +1,6 @@
+---
+skill: Deep patterns | A pattern can look inside a value. The first arm that fits runs.
+---
 # Know Your Monsters
 
 > Your guide tells you how dangerous each creature is. But he doesn't know ghosts, and he is wrong about fire elementals.

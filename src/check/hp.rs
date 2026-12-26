@@ -20,6 +20,21 @@ pub fn hp(fight: &Fight, report: &Report, foe: &Foe) -> Hp {
     Hp { left: left.min(total), total, unit: fight.unit.clone() }
 }
 
+pub fn problems(report: &Report, strongest: u32) -> Hp {
+    let left = report.distance().1.max(1);
+    let (total, unit) = match &report.verdict {
+        Verdict::WontBuild { .. } => (strongest, "error"),
+        Verdict::TestsFailed { .. } => (report.tests.map_or(1, |tests| tests.passed + tests.failed), "test"),
+        Verdict::WrongOutput { expected, got } => (expected.lines().count().max(got.lines().count()) as u32, "line"),
+        Verdict::Forbidden => (left, "word"),
+        Verdict::Crashed { .. } => (1, "panic"),
+        Verdict::TooSlow { .. } => (1, "endless loop"),
+        Verdict::NoTool { .. } => (1, "problem"),
+        Verdict::Passed { .. } => return Hp { left: 0, total: 1, unit: "error".into() },
+    };
+    Hp { left, total: total.max(left), unit: unit.into() }
+}
+
 fn full(fight: &Fight, foe: &Foe) -> u32 {
     match fight.kind {
         FightKind::Phases(count) | FightKind::Score(count) => count,
@@ -141,6 +156,16 @@ mod tests {
         assert_eq!(left(&duel, &log("the_fight", "not yet implemented"), &FOE), (60, 60));
         assert_eq!(left(&duel, &log("healing", "left: 1"), &FOE), (1, 60));
         assert_eq!(left(&duel, &broken(1), &FOE), (60, 60));
+    }
+
+    #[test]
+    fn every_result_says_what_is_left() {
+        let mirror = Verdict::WrongOutput { expected: "a\nb\nc".into(), got: "a\nx".into() };
+        let found = [broken(2), failing("", 3, 1), mirror.into(), Verdict::TooSlow { seconds: 1 }.into()]
+            .map(|report| problems(&report, 5))
+            .map(|hp| (hp.left, hp.total, hp.unit));
+        assert_eq!(found.map(|(left, total, _)| (left, total)), [(2, 5), (1, 4), (2, 3), (1, 1)]);
+        assert_eq!(problems(&Verdict::Passed { output: String::new() }.into(), 5).left, 0);
     }
 
     #[test]

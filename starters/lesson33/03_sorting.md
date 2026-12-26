@@ -1,3 +1,6 @@
+---
+skill: Sorting | `sort_by_key` with a tuple sorts by the first value, then the next.
+---
 # Sort It Right
 
 > "Sort the heroes," says the king. By name or by level? The best first or last? "Just sort them," says the king.

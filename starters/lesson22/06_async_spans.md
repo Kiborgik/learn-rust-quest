@@ -1,4 +1,5 @@
 ---
+skill: Spans in async code | Put the span on the future, not on the thread.
 crates: tokio tracing tracing-subscriber
 uses: capture.rs
 ---

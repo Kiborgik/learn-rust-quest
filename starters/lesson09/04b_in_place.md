@@ -1,6 +1,8 @@
 ---
+skill: Changing a list in place | `retain` keeps the items that fit and removes the rest.
 uses: fish.rs
 ban: for * in, while, loop
+golden: without for
 ---
 # Throw Back the Small Ones
 

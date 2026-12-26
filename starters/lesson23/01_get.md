@@ -1,4 +1,5 @@
 ---
+skill: HTTP requests | A `Client` keeps the connection open for the next request.
 crates: reqwest tokio
 uses: mock.rs
 must: Client or ClientBuilder

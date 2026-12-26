@@ -1,3 +1,7 @@
+---
+skill: Your own iterator | Write `next`, and you get all other methods for free.
+golden: with .take_while
+---
 # Your Own Iterator
 
 > You write only one method: `next`. Then your type can do everything that an iterator can do.

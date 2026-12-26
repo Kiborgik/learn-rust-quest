@@ -1,4 +1,5 @@
 ---
+skill: Safe saving | Write a new file first, then rename it over the old one.
 uses: cellar.rs
 must: sync_all or sync_data, rename
 ---

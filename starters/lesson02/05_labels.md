@@ -1,4 +1,5 @@
 ---
+skill: Loop labels | With a label, you can end the outer loop from the inner one.
 must: continue
 ---
 # The Nested Mines

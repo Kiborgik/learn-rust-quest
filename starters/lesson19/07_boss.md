@@ -1,4 +1,5 @@
 ---
+skill: Reading signatures | The body tells you which bounds a function needs.
 fight: errors riddles
 ---
 # The Sphinx

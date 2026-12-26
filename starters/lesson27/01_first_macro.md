@@ -1,3 +1,6 @@
+---
+skill: Macro rules | A macro replaces its pattern with code before Rust checks types.
+---
 # First Incantation
 
 > A macro is a spell that writes code. Your first one should square a number, but it doesn't work yet.

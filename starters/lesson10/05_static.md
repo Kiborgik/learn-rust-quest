@@ -1,3 +1,6 @@
+---
+skill: Static | `'static` values live until the program ends.
+---
 # Written in Stone
 
 > Some texts are cut into stone. They are always there. All other texts are on paper.

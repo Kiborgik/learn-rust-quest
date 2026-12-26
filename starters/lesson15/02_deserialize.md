@@ -1,4 +1,5 @@
 ---
+skill: Reading JSON | `Deserialize` also checks that every field is there.
 crates: serde serde_json
 ---
 # Reading Old Saves

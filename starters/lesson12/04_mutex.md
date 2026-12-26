@@ -1,3 +1,6 @@
+---
+skill: Mutex | Lock the `Mutex` to use its value. The guard unlocks it.
+---
 # One Key
 
 > There is one jar of honey and one key. Only the bee with the key can open the jar. Then it gives the key to the next bee.

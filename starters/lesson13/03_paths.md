@@ -1,4 +1,5 @@
 ---
+skill: Paths | `crate::` starts at the top, `super::` goes one module up.
 open: src/main.rs
 ---
 # Rooms and Paths

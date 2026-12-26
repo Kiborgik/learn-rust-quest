@@ -1,3 +1,6 @@
+---
+skill: Dependency injection | Take the clock or the dice as an argument.
+---
 # A Clock for Tests
 
 > The inn takes 10 gold per night. The judge wants to test a bill for two nights, but she can't wait for two days.

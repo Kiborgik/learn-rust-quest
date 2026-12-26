@@ -1,5 +1,7 @@
 ---
+skill: Scoped threads | `thread::scope` waits for its threads, so they can borrow.
 must: spawn
+golden: with .chunks
 ---
 # Scoped Swarms
 

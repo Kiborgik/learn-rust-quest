@@ -1,3 +1,6 @@
+---
+skill: FromStr | With `FromStr`, `parse` works for your type, too.
+---
 # There and Back
 
 > A messenger writes down a roster, the list of names in a guild. Three days later, another guild reads it. It should still be the same list.

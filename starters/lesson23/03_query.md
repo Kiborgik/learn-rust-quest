@@ -1,4 +1,5 @@
 ---
+skill: Query and headers | `.query()` takes care of spaces and special signs.
 crates: reqwest tokio
 uses: mock.rs
 ---

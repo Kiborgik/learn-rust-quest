@@ -1,4 +1,5 @@
 ---
+skill: Routers | A router maps each address to a function.
 crates: axum serde serde_json tokio
 test crates: http-body-util tower
 uses: testkit.rs

@@ -1,4 +1,5 @@
 ---
+skill: The store | Only the store knows SQL. All others see your types.
 package: guildboard
 stage: 2
 open: src/store.rs

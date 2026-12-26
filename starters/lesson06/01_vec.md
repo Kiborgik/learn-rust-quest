@@ -1,3 +1,6 @@
+---
+skill: Vec | `v.get(7)` gives an `Option`. `v[7]` panics if nothing is there.
+---
 # The Backpack
 
 > Behind the swamp is a big market. Before you buy things, you need a backpack.

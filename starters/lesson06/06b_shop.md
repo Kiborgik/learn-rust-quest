@@ -1,3 +1,6 @@
+---
+skill: Hiding the details | A struct can keep maps and lists behind a few methods.
+---
 # Open for Business
 
 > A small shop is free. It is empty, and now it is yours.

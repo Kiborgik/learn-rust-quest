@@ -1,4 +1,5 @@
 ---
+skill: One writer | Many can read a value at once, or one can write.
 ban: .clone()
 ---
 # The One-Writer Rule

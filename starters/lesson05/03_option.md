@@ -1,3 +1,7 @@
+---
+skill: Option | An `Option` says that a value can be missing. There is no `null`.
+golden: with .unwrap_or
+---
 # Maybe a Treasure
 
 > There are many chests in the swamp. Some have gold in them, others are empty. An empty chest is not an error.

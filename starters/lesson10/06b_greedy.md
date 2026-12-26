@@ -1,3 +1,6 @@
+---
+skill: Precise capturing | `use<'a>` says what an `impl Trait` still borrows.
+---
 # The Greedy Librarian
 
 > You borrow one book. But the librarian thinks that you also borrowed your own pencil. You have to explain it to him.

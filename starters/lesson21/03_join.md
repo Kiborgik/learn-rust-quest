@@ -1,4 +1,5 @@
 ---
+skill: join! | `join!` waits for several futures at the same time.
 crates: tokio
 ---
 # All Hands

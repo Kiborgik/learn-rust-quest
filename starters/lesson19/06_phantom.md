@@ -1,3 +1,6 @@
+---
+skill: PhantomData | A type can be only a label. It costs no memory.
+---
 # Ghost Types
 
 > Gold and silver are both only numbers. You want two different types. But you don't want to write the same code twice.

@@ -1,3 +1,6 @@
+---
+skill: Functions | The last line without a `;` is the result.
+---
 # Spells and Functions
 
 > The village wizard teaches you spells. You put something in, and you get a result.

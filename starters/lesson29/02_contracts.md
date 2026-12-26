@@ -1,3 +1,6 @@
+---
+skill: Safety contracts | `# Safety` lists what you have to promise.
+---
 # The Contract
 
 > Every magic scroll in this cellar has a rule. If you break the rule, nobody warns you. So read the rule first.

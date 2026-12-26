@@ -1,3 +1,6 @@
+---
+skill: Traits | A trait is a list of methods that a type promises to have.
+---
 # Learning a Job
 
 > In the Academy, every student learns a job. A job is a promise: "I can do these things."

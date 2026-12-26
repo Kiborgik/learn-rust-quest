@@ -1,4 +1,5 @@
 ---
+skill: JSON in a server | `Json` reads a request and writes an answer.
 crates: axum serde serde_json tokio
 test crates: http-body-util tower
 uses: testkit.rs

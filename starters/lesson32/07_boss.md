@@ -1,4 +1,5 @@
 ---
+skill: Tests that find bugs | A good test fails when somebody breaks the code.
 uses: mimics.rs mimic_king.rs
 fight: score 12 mimics
 ---

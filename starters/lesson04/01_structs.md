@@ -1,3 +1,6 @@
+---
+skill: Structs | A struct groups values that belong together.
+---
 # Guild Registration
 
 > The guild writes down every adventurer. The clerk doesn't accept a form with empty fields.

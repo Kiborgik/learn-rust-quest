@@ -1,4 +1,5 @@
 ---
+skill: tokio | `#[tokio::main]` starts the runtime that polls your futures.
 open: src/main.rs
 crates: tokio
 ---

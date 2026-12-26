@@ -1,4 +1,5 @@
 ---
+skill: Raw pointers | `unsafe` allows a few more things and checks nothing for you.
 must: unsafe
 ---
 # Two Halves of One List

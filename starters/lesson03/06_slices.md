@@ -1,3 +1,7 @@
+---
+skill: Slices | A slice looks at a part of a list and copies nothing.
+golden: without .clone()
+---
 # Slicing the Map
 
 > The treasure map is very big. With a magic window you look at only the part you need.

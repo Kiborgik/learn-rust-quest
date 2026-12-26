@@ -1,4 +1,5 @@
 ---
+skill: Good error messages | A good message names the file, the place and the reason.
 open: src/config.rs
 crates: anyhow thiserror
 fight: lines whispers

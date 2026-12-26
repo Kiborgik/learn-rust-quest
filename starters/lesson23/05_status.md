@@ -1,4 +1,5 @@
 ---
+skill: Status codes | A 404 is an `Ok`. Use `error_for_status` to get an `Err`.
 crates: reqwest serde tokio
 uses: mock.rs
 ---

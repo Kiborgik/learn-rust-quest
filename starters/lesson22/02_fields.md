@@ -1,4 +1,5 @@
 ---
+skill: Fields | Write data as fields, so that a tool can count it.
 crates: tracing tracing-subscriber
 uses: capture.rs
 ---

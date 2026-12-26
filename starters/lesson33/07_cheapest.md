@@ -1,3 +1,6 @@
+---
+skill: Dijkstra's algorithm | Always go on from the place that is the cheapest so far.
+---
 # The Cheapest Road
 
 > The short way goes through a swamp, and each step costs 9 gold for new boots. The long way is dry, and each step costs only 1 gold.

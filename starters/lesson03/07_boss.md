@@ -1,4 +1,5 @@
 ---
+skill: No needless clones | A function that only reads should borrow.
 fight: tests stones
 ban: .clone(), .to_string(), .to_owned(), String::from(&
 ---

@@ -1,4 +1,5 @@
 ---
+skill: Rows affected | Without a `WHERE`, a change hits every row.
 uses: vault.rs
 crates: sqlx tokio
 ---

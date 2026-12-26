@@ -1,3 +1,7 @@
+---
+skill: Structs that borrow | A struct with a reference can't outlive its text.
+golden: with .map_or
+---
 # Bookmarks
 
 > A bookmark is not a copy of the page. It only shows you where the page is. Without the book, the bookmark is useless.

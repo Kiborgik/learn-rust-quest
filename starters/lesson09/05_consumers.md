@@ -1,4 +1,5 @@
 ---
+skill: Ending a chain | `sum`, `find`, `any` and `fold` make one answer from many items.
 uses: fish.rs
 ban: for * in, while
 ---

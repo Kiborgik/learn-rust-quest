@@ -1,4 +1,5 @@
 ---
+skill: Debugging | Take one wrong line, find its cause, and look again.
 fight: lines lies
 ---
 # The Bazaar Baron

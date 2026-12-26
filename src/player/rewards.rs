@@ -1,6 +1,10 @@
 pub const QUIZ_XP: u32 = 30;
 pub const ECHO_XP: u32 = 10;
 pub const SECOND_CHANCE_XP: u32 = 20;
+pub const SEAL_XP: u32 = 5;
+pub const DRILL_XP: u32 = 10;
+pub const NEMESIS_XP: u32 = 25;
+pub const GOLDEN_XP: u32 = 15;
 pub const FIRST_TRY_XP: u32 = 20;
 pub const HINT_PATIENCE: u32 = 3;
 pub const MOST_TORCHES: u32 = 2;

@@ -1,4 +1,5 @@
 ---
+skill: Rows into structs | `FromRow` fills a struct from the columns with the same names.
 uses: vault.rs
 crates: sqlx tokio
 ---

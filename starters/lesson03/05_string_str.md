@@ -1,3 +1,6 @@
+---
+skill: Two kinds of text | A `String` owns its text. A `&str` only looks at it.
+---
 # Scrolls and Walls
 
 > A scroll (`String`) is yours, so you can write on it. Text on a wall (`&str`) is different: you can read it, but you can't change it.

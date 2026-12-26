@@ -1,4 +1,5 @@
 ---
+skill: Shared state | Every request gets a clone, and the `Arc` shares one list.
 crates: axum serde serde_json tokio
 test crates: http-body-util tower
 uses: testkit.rs

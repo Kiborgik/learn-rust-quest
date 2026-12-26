@@ -1,4 +1,5 @@
 ---
+skill: Filters | `RUST_LOG` chooses which messages you see.
 crates: tracing tracing-subscriber
 uses: capture.rs
 ---

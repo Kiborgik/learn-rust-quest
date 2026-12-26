@@ -1,4 +1,5 @@
 ---
+skill: Everything can fail | Put changes that belong together into one transaction.
 uses: vault.rs worm.rs
 crates: sqlx thiserror tokio
 fight: score 9 pages

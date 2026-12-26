@@ -1,4 +1,5 @@
 ---
+skill: Help pages | The `///` comments become the `--help` page.
 open: src/main.rs
 crates: clap
 ban: version =

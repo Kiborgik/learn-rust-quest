@@ -1,4 +1,5 @@
 ---
+skill: One error type | Implement `IntoResponse` once, and every handler can use `?`.
 crates: axum serde serde_json tokio
 test crates: http-body-util tower
 uses: testkit.rs

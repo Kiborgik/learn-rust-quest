@@ -1,5 +1,7 @@
 ---
+skill: Counting groups | `counts` counts all items, `chunk_by` only neighbors.
 crates: itertools
+golden: with .max
 ---
 # Counting and Grouping
 

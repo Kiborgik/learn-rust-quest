@@ -1,4 +1,5 @@
 ---
+skill: Shadowing | `let` again makes a new variable, even with another type.
 ban: mut
 ---
 # Shadow of the Scroll

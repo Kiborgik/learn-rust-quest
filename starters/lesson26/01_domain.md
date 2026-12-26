@@ -1,4 +1,5 @@
 ---
+skill: The domain | Types and rules come first, without database or network.
 package: guildboard
 stage: 1
 open: src/domain.rs

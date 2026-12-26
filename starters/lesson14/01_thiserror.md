@@ -1,4 +1,5 @@
 ---
+skill: thiserror | `#[error("...")]` writes the text of an error type for you.
 crates: thiserror
 uses: costs.rs
 ---

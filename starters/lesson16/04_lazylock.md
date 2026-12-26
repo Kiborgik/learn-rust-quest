@@ -1,4 +1,5 @@
 ---
+skill: LazyLock | A `LazyLock` builds its value once, at the first use.
 crates: regex
 ---
 # Build It Once

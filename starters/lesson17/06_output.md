@@ -1,4 +1,5 @@
 ---
+skill: Writing anywhere | `impl Write` accepts the terminal, a file or a `Vec`.
 open: src/main.rs
 crates: anyhow clap
 ---

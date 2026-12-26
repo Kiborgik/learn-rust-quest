@@ -1,4 +1,5 @@
 ---
+skill: Rules in the database | `UNIQUE` and `CHECK` also hold for two requests at once.
 uses: vault.rs
 crates: sqlx thiserror tokio
 ---

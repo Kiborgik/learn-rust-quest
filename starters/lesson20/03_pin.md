@@ -1,4 +1,5 @@
 ---
+skill: Pin | `Pin` promises that a future doesn't move in memory.
 uses: clockwork.rs
 ---
 # Pinned in Place

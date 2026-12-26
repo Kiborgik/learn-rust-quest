@@ -1,3 +1,6 @@
+---
+skill: Exporting to C | `#[repr(C)]` keeps the fields in the order you wrote.
+---
 # Functions for Other Languages
 
 > Now it is the other way round. Programs in other languages want to call your Rust code.

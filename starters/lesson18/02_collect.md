@@ -1,4 +1,5 @@
 ---
+skill: Order in parallel | `collect` puts every result at the right position.
 crates: rayon
 must: par_iter or into_par_iter, par_chunks, par_iter_mut or into_par_iter
 ---

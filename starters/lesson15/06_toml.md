@@ -1,4 +1,5 @@
 ---
+skill: TOML | The same derives also read and write TOML.
 crates: serde toml
 ---
 # Settings in TOML

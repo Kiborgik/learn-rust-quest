@@ -1,4 +1,5 @@
 ---
+skill: Right tool, right work | Cores help with math. For waiting there is `async`.
 crates: rayon
 fight: score 220 darkness
 uses: sky.rs

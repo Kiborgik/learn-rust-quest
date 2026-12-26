@@ -1,4 +1,5 @@
 ---
+skill: Semaphore | A `Semaphore` allows only a few jobs at the same time.
 crates: tokio
 ---
 # Three Horses

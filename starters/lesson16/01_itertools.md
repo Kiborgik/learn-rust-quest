@@ -1,6 +1,8 @@
 ---
+skill: itertools | `sorted`, `unique` and `join` work on every iterator.
 crates: itertools
 ban: let mut, for * in, while, loop
+golden: with .dedup
 ---
 # More Tools for the Belt
 

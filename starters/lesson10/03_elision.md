@@ -1,3 +1,6 @@
+---
+skill: Lifetime elision | With one reference going in, Rust writes the lifetime for you.
+---
 # When Rust Does It for You
 
 > Most of the time, Rust writes the lifetimes for you. It uses two simple rules.

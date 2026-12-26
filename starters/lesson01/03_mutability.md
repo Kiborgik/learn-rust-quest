@@ -1,4 +1,5 @@
 ---
+skill: Mutable values | A value only changes if you write `mut`.
 must: mut
 ---
 # The Ever-Changing Purse

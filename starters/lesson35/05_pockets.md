@@ -1,4 +1,5 @@
 ---
+skill: extract_if | `extract_if` takes out all items that fit.
 package: dungeon
 stage: 5
 open: src/things.rs

@@ -1,4 +1,5 @@
 ---
+skill: Mocks | A mock checks how often a call happens, and with which values.
 test crates: mockall
 ---
 # Count the Calls

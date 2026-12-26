@@ -1,4 +1,5 @@
 ---
+skill: instrument | `#[instrument]` makes a span for the whole function.
 crates: tracing tracing-subscriber
 uses: capture.rs
 ---

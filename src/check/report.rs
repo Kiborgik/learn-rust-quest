@@ -1,5 +1,6 @@
 use super::digest::{Failure, Note, failures, notes};
 use crate::ansi;
+use crate::world::World;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Verdict {
@@ -28,6 +29,7 @@ pub struct Report {
     pub banned: Vec<(String, u32)>,
     pub missing: Vec<String>,
     pub phase: u32,
+    pub rounds: Vec<bool>,
 }
 
 impl From<Verdict> for Report {
@@ -37,7 +39,7 @@ impl From<Verdict> for Report {
             Verdict::TestsFailed { output } => (vec![], failures(output)),
             _ => (vec![], vec![]),
         };
-        Report { verdict, notes, failures, tests: None, banned: vec![], missing: vec![], phase: 1 }
+        Report { verdict, notes, failures, tests: None, banned: vec![], missing: vec![], phase: 1, rounds: vec![] }
     }
 }
 
@@ -60,6 +62,18 @@ impl Report {
 
     pub fn error_count(&self) -> u32 {
         self.errors().len() as u32
+    }
+
+    pub fn monster<'a>(&'a self, world: &'a World) -> Option<&'a str> {
+        Some(match &self.verdict {
+            Verdict::Passed { .. } | Verdict::NoTool { .. } => return None,
+            Verdict::WontBuild { .. } => self.errors().first()?.code(world),
+            Verdict::TestsFailed { .. } => "tests",
+            Verdict::WrongOutput { .. } => "output",
+            Verdict::Crashed { .. } => "panic",
+            Verdict::TooSlow { .. } => "loop",
+            Verdict::Forbidden => "rule",
+        })
     }
 
     pub fn codes(&self) -> Vec<&str> {
@@ -108,6 +122,15 @@ pub fn count_tests(output: &str) -> Option<Tests> {
     (total.passed + total.failed > 0).then_some(total)
 }
 
+pub fn rounds(output: &str) -> Vec<bool> {
+    let round = |line: &str| match line.strip_prefix("test ")?.rsplit_once(" ... ")?.1 {
+        "ok" => Some(true),
+        "FAILED" => Some(false),
+        _ => None,
+    };
+    ansi::strip(output).lines().filter_map(round).collect()
+}
+
 fn number_before(summary: &str, word: &str) -> u32 {
     summary.split([';', '.']).find_map(|part| part.trim().strip_suffix(word)?.parse().ok()).unwrap_or(0)
 }
@@ -132,6 +155,8 @@ mod tests {
             test result: ok. 4 passed; 0 failed; 0 ignored; finished in 0.01s\n";
         assert_eq!(count_tests(output), Some(Tests { passed: 5, failed: 2 }));
         assert_eq!(count_tests("test result: ok. 0 passed; 0 failed;"), None);
+        let order = "test tests::a ... \u{1b}[32mok\u{1b}[m\ntest tests::b ... FAILED\ntest result: FAILED. 1 passed\n";
+        assert_eq!(rounds(order), [true, false]);
         assert_eq!(count_tests("error[E0308]: mismatched types"), None);
     }
 

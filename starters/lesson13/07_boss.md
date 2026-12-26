@@ -1,4 +1,5 @@
 ---
+skill: Collecting results | `collect` stops at the first `Err` and returns it.
 crates: rand
 tests: tests/tower.rs
 fight: phases 4 floors

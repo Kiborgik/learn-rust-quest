@@ -1,3 +1,6 @@
+---
+skill: Default methods | A trait can bring finished methods for every type.
+---
 # Methods for Free
 
 > All teachers teach the same way. Only the old Sage does it in his own way.

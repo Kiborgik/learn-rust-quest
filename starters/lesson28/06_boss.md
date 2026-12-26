@@ -1,4 +1,5 @@
 ---
+skill: Overflow | `+` and `*` can overflow. `checked_mul` tells you.
 test crates: insta mockall proptest rstest
 fight: tests charges
 ---

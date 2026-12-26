@@ -1,3 +1,7 @@
+---
+skill: Borrowing | With `&` you lend a value and still own it.
+golden: without .clone()
+---
 # Borrowed, Not Stolen
 
 > The librarian lets you read the spellbook. You only borrow it. The book still belongs to the library.

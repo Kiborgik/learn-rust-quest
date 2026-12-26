@@ -1,3 +1,6 @@
+---
+skill: Const generics | `[T; N]` works for every size, and Rust finds the `N`.
+---
 # Rooms of Every Size
 
 > In this part of the palace, every room has another size. The size is a part of the type.

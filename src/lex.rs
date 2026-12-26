@@ -30,6 +30,67 @@ pub fn tokens(code: &str) -> Vec<(Kind, &str)> {
     found
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct Item<'a> {
+    pub name: String,
+    pub text: &'a str,
+}
+
+const INSIDE: &str = " > ";
+const NAMED: &[&str] = &["fn", "struct", "enum", "trait", "type", "const", "static", "mod", "union", "macro_rules!"];
+
+pub fn items(code: &str) -> Vec<Item<'_>> {
+    let tokens = tokens(code);
+    let (mut depth, mut start, mut at, mut first) = (0, 0, 0, 0);
+    let mut found = Vec::new();
+    for (i, (_, token)) in tokens.iter().enumerate() {
+        at += token.len();
+        match *token {
+            "{" | "(" | "[" => depth += 1,
+            "}" | ")" | "]" => depth -= 1,
+            _ => {}
+        }
+        let is_end = depth == 0 && matches!(*token, "}" | ";");
+        let goes_on =
+            tokens[i + 1..].iter().find(|(kind, _)| *kind != Kind::Space).is_some_and(|(_, next)| *next == ";");
+        if is_end && !goes_on {
+            found.push(Item { name: name_of(&tokens[first..=i]), text: code[start..at].trim_matches('\n') });
+            (start, first) = (at, i + 1);
+        }
+    }
+    found
+}
+
+fn name_of(tokens: &[(Kind, &str)]) -> String {
+    let words: Vec<(Kind, &str)> =
+        tokens.iter().filter(|(kind, _)| !matches!(kind, Kind::Space | Kind::Comment)).copied().collect();
+    let is_named = |pair: &[(Kind, &str)]| NAMED.contains(&pair[0].1) && matches!(pair[1].0, Kind::Name | Kind::Type);
+    let is_impl = |(kind, word): &(Kind, &str)| *kind == Kind::Keyword && *word == "impl";
+    match (words.windows(2).position(is_named), words.iter().position(is_impl)) {
+        (Some(at), start) if start.is_none_or(|start| at < start) => format!("{} {}", words[at].1, words[at + 1].1),
+        (_, Some(at)) => {
+            let header = words[at..].iter().take_while(|(_, word)| *word != "{");
+            let names = header.filter(|(kind, word)| matches!(kind, Kind::Type | Kind::Name) || *word == "for");
+            format!("impl {}", names.map(|(_, word)| *word).collect::<Vec<_>>().join(" "))
+        }
+        _ => words.iter().map(|(_, word)| *word).collect(),
+    }
+}
+
+pub fn find<'a>(code: &'a str, path: &str) -> Option<&'a str> {
+    let named =
+        |code: &'a str, name: &str| items(code).into_iter().find(|item| item.name == name).map(|item| item.text);
+    path.split(INSIDE).enumerate().try_fold(code, |outer, (depth, name)| {
+        let code = if depth == 0 { outer } else { outer.split_once('{')?.1.rsplit_once('}')?.0 };
+        named(code, name)
+    })
+}
+
+pub fn size(code: &str) -> usize {
+    let is_word = |kind: Kind| !matches!(kind, Kind::Space | Kind::Comment | Kind::Sign);
+    tokens(code).into_iter().filter(|(kind, _)| is_word(*kind)).count()
+}
+
 pub fn count(code: &str, pattern: &str) -> u32 {
     let parts: Vec<&str> = pattern.split('*').map(str::trim).collect();
     let end_of_match =
@@ -152,6 +213,14 @@ mod tests {
     }
 
     #[test]
+    fn finds_every_item_with_its_name() {
+        let code = "use std::fmt;\n\n#[derive(Debug)]\nstruct Gem(u32);\n\nimpl<T: Copy> fmt::Display for Gem {\n    fn fmt(&self) { ; }\n}\n\npub const fn cut(a: impl Fn(u8), b: [u8; 2]) -> u8 {\n    1\n}\n\nconst X: u32 = { 1 };\n";
+        let names: Vec<String> = items(code).into_iter().map(|item| item.name).collect();
+        assert_eq!(names, ["usestd::fmt;", "struct Gem", "impl T Copy fmt Display for Gem", "fn cut", "const X"]);
+        assert_eq!(items(code)[1].text, "#[derive(Debug)]\nstruct Gem(u32);");
+    }
+
+    #[test]
     fn tells_tokens_apart() {
         assert_eq!(
             kinds("let x: Vec<&'a str> = vec![1.5, 0..9];"),
@@ -178,6 +247,17 @@ mod tests {
                 (Kind::Sign, ";"),
             ]
         );
+    }
+
+    #[test]
+    fn finds_an_item_inside_of_another_one() {
+        let code = "macro_rules! out {\n    () => {};\n}\n\nfn cut() {}\n\nimpl Gem {\n    pub fn new() {}\n\n    #[test]\n    fn cut(self) {\n        let a = { 1 };\n    }\n}\n";
+        assert_eq!(find(code, "macro_rules! out"), Some("macro_rules! out {\n    () => {};\n}"));
+        assert_eq!(
+            find(code, "impl Gem > fn cut"),
+            Some("    #[test]\n    fn cut(self) {\n        let a = { 1 };\n    }")
+        );
+        assert_eq!((find(code, "impl Gem > fn new"), find(code, "fn new")), (Some("    pub fn new() {}"), None));
     }
 
     #[test]

@@ -1,4 +1,5 @@
 ---
+skill: API clients | One struct hides addresses, status codes and JSON.
 uses: mock.rs
 crates: anyhow reqwest serde serde_json tokio
 must: timeout

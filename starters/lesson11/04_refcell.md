@@ -1,3 +1,6 @@
+---
+skill: RefCell | A `RefCell` checks the borrow rules while the program runs.
+---
 # The Hidden Mechanism
 
 > A machine writes down every turn in a log. You can only look at the machine from outside. But the log still grows.

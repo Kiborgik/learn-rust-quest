@@ -1,4 +1,5 @@
 ---
+skill: Useful logs | Log ids, numbers and states, and never a secret.
 crates: tracing tracing-subscriber
 uses: capture.rs castle.rs
 fight: phases 2 shadows

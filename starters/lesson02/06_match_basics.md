@@ -1,4 +1,5 @@
 ---
+skill: Match | `match` has to cover every possible value.
 must: match
 ---
 # The Sorting Stone

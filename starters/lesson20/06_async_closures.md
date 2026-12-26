@@ -1,4 +1,5 @@
 ---
+skill: Async closures | `AsyncFnMut` is `FnMut` for code that waits.
 uses: clockwork.rs
 ---
 # Try, Try Again

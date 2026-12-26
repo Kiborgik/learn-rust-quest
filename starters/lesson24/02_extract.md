@@ -1,4 +1,5 @@
 ---
+skill: Extractors | The parameters of a handler say what it needs.
 crates: axum serde serde_json tokio
 test crates: http-body-util tower
 uses: testkit.rs

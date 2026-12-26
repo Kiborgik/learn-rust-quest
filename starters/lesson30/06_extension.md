@@ -1,4 +1,5 @@
 ---
+skill: Extension traits | Your own trait can add methods to any type.
 uses: gold.rs
 ---
 # New Methods for Old Types

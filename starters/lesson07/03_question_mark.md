@@ -1,3 +1,6 @@
+---
+skill: The question mark | `?` takes the value, or returns the error to the caller.
+---
 # The Question Mark
 
 > There is one sign on the wall of the fortress: `?`. It saves you a lot of `match`es.

@@ -1,3 +1,6 @@
+---
+skill: Enums | An enum value is always exactly one of its variants.
+---
 # Many Forms
 
 > You travel through a swamp and a forest, over a mountain and over a river. But your travel plan doesn't know rivers.

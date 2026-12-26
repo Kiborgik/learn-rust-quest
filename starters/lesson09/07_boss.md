@@ -1,6 +1,8 @@
 ---
+skill: Loops as chains | A chain says what you want, a loop says how to get it.
 fight: tests coils
 ban: for * in, while, loop
+golden: with .max_by_key
 ---
 # The River Serpent
 

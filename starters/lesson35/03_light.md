@@ -1,4 +1,5 @@
 ---
+skill: Lines on a grid | Go in equal parts along the longer side and round.
 package: dungeon
 stage: 3
 open: src/light.rs

@@ -1,3 +1,6 @@
+---
+skill: Deref and Drop | `Deref` acts like the inner value, `Drop` cleans up at the end.
+---
 # Gears That Turn
 
 > Every gear in the tower says hello when it starts. It should also say goodbye when it stops.

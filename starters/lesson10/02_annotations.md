@@ -1,3 +1,6 @@
+---
+skill: Lifetimes | `'a` says which input the result borrows from.
+---
 # Name the Lifetime
 
 > Every book that leaves the library gets a stamp. The stamp says from which shelf it comes.

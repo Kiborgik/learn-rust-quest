@@ -1,3 +1,6 @@
+---
+skill: Variants with data | Each variant can carry its own data.
+---
 # Shapes with Substance
 
 > A witch sells spells. Each spell needs different data, but all of them are in one book.

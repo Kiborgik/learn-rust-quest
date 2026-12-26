@@ -1,4 +1,5 @@
 ---
+skill: If let | `if let` is a `match` for one single pattern.
 must: if let, matches!
 ---
 # Quick Glances

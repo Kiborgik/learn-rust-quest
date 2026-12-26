@@ -1,4 +1,5 @@
 ---
+skill: Capacity | `with_capacity` asks for the memory only once.
 uses: scales.rs tally.rs
 ---
 # Ask for Memory Once

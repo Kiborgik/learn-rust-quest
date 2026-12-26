@@ -1,4 +1,5 @@
 ---
+skill: Iterators | `next` gives one item. Nothing happens until somebody asks.
 must: next
 ---
 # Downstream

@@ -27,6 +27,7 @@ mod tests {
     fn shuffle_is_a_stable_permutation() {
         let order = shuffled(hash(b"l1_01_hello"), 4);
         assert_eq!(order, shuffled(hash(b"l1_01_hello"), 4));
+        assert_ne!(order, [0, 1, 2, 3]);
         let mut sorted = order;
         sorted.sort_unstable();
         assert_eq!(sorted, [0, 1, 2, 3]);

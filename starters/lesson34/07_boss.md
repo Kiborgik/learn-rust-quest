@@ -1,4 +1,5 @@
 ---
+skill: Copies in loops | A `clone` in a loop costs more than all other lines.
 uses: scales.rs tally.rs
 fight: score 100 bites
 ---

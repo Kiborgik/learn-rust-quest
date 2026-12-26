@@ -1,4 +1,5 @@
 ---
+skill: serde attributes | `rename_all` and `default` fit your type to the file.
 crates: serde serde_json
 ---
 # Other Names, Missing Values

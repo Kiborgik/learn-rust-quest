@@ -1,3 +1,6 @@
+---
+skill: Fragments | `expr` takes a value, `ident` a name, `ty` a type.
+---
 # Names, Types and Values
 
 > A macro can write a whole struct. But it has to know what is a name, what is a type, and what is a value.

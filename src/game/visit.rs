@@ -1,13 +1,23 @@
 use crate::check::{self, Foe, Hp, Report};
 use crate::files;
+use crate::history::{Fix, Race};
+use crate::ui::Stage;
+use crate::view::Turn;
 use crate::world::{Quest, World};
-use std::time::SystemTime;
+use std::time::{Instant, SystemTime};
 
 pub struct Visit {
     pub quest: &'static Quest,
     pub hints: usize,
-    pub hp: Option<Hp>,
-    pub last: Option<Report>,
+    pub before: Option<(Report, Hp)>,
+    pub now: Option<(Report, Hp)>,
+    pub stage: Option<Stage>,
+    pub turn: Turn,
+    pub known: Option<Fix>,
+    pub is_first_meeting: bool,
+    pub asked: Option<&'static str>,
+    pub race: Option<Race>,
+    pub since: Instant,
     pub started_broken: bool,
     pub helped: bool,
     foe: Foe,
@@ -19,8 +29,15 @@ impl Visit {
         Visit {
             quest,
             hints: 0,
-            hp: None,
-            last: None,
+            before: None,
+            now: None,
+            stage: None,
+            turn: Turn::First,
+            known: None,
+            is_first_meeting: false,
+            asked: None,
+            race: None,
+            since: Instant::now(),
             started_broken: false,
             helped: false,
             foe: check::foe(quest, &files::pieces(world, quest).unwrap_or_default()),
@@ -38,16 +55,23 @@ impl Visit {
         changed
     }
 
-    pub fn learn(&mut self, report: Report) -> Option<Report> {
-        if self.last.is_none() {
+    pub fn learn(&mut self, report: Report) {
+        if self.now.is_none() {
             self.started_broken = !report.passed();
         }
         self.foe.strongest = self.foe.strongest.max(report.error_count());
-        if let Some(fight) = self.quest.fight()
-            && !report.passed()
-        {
-            self.hp = Some(check::hp(&fight, &report, &self.foe));
-        }
-        self.last.replace(report)
+        let hp = match self.quest.fight() {
+            Some(fight) => check::hp(&fight, &report, &self.foe),
+            None => check::problems(&report, self.foe.strongest),
+        };
+        self.before = self.now.replace((report, hp));
+    }
+
+    pub fn report(&self) -> Option<&Report> {
+        self.now.as_ref().map(|(report, _)| report)
+    }
+
+    pub fn is_won(&self) -> bool {
+        self.report().is_some_and(Report::passed)
     }
 }

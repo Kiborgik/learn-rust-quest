@@ -1,4 +1,5 @@
 ---
+skill: Binding values | `bind` sends the value apart from the SQL, so it can't break it.
 uses: vault.rs
 crates: sqlx tokio
 ---

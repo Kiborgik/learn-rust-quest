@@ -1,20 +1,17 @@
-use super::{Style, dim, green, plain, term};
+use super::{Role, Style, bold, colored, cols, gold, good, page_width, plain, soft, visible};
 use std::io::{self, Write};
 
-pub fn cols() -> usize {
-    term::width().or_else(|| std::env::var("COLUMNS").ok()?.parse().ok()).unwrap_or(72).clamp(40, 72)
+pub fn heading(text: &str) {
+    out!("{} {}", colored(Role::Line, "◆"), bold(gold(text)));
 }
 
-pub fn rule() {
-    if plain() {
-        println!();
-    } else {
-        println!("{}", dim("─".repeat(cols())));
-    }
+pub fn heading_with(text: &str, note: &str) {
+    let gap = cols().saturating_sub(2 + visible(text) + visible(note)).max(2);
+    out!("{} {text}{}{note}", colored(Role::Line, "◆"), " ".repeat(gap));
 }
 
 pub fn bar(current: u32, total: u32, width: usize) -> String {
-    bar_with(current, total, width, green)
+    bar_with(current, total, width, good)
 }
 
 pub fn bar_with(current: u32, total: u32, width: usize, color: Style) -> String {
@@ -22,16 +19,15 @@ pub fn bar_with(current: u32, total: u32, width: usize, color: Style) -> String 
     if plain() {
         return format!("[{}{}]", "#".repeat(filled), "-".repeat(width - filled));
     }
-    format!("{}{}", color("█".repeat(filled)), dim("░".repeat(width - filled)))
+    format!("{}{}", color("█".repeat(filled)), soft("░".repeat(width - filled)))
 }
 
 pub fn flow(indent: usize, parts: &[String], gap: &str) {
-    let width = |text: &str| crate::ansi::strip(text).chars().count();
     let margin = " ".repeat(indent);
     let mut line = String::new();
     for part in parts {
-        if !line.is_empty() && indent + width(&line) + width(gap) + width(part) > cols() {
-            println!("{margin}{line}");
+        if !line.is_empty() && indent + visible(&line) + visible(gap) + visible(part) > page_width() {
+            out!("{margin}{line}");
             line.clear();
         }
         if !line.is_empty() {
@@ -39,16 +35,7 @@ pub fn flow(indent: usize, parts: &[String], gap: &str) {
         }
         line += part;
     }
-    println!("{margin}{line}");
-}
-
-pub fn clear() {
-    if plain() {
-        println!("\n");
-        return;
-    }
-    print!("\x1b[2J\x1b[H");
-    flush();
+    out!("{margin}{line}");
 }
 
 pub fn flush() {

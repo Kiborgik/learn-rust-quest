@@ -1,4 +1,5 @@
 use crate::ansi;
+use crate::world::World;
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -16,6 +17,37 @@ pub struct Failure {
     pub hp: Option<u32>,
 }
 
+impl Note {
+    pub fn title(&self) -> String {
+        let first = ansi::strip(self.text.lines().next().unwrap_or_default());
+        first.split_once(": ").map_or(first.clone(), |(_, title)| title.to_string())
+    }
+
+    pub fn place(&self) -> Option<Place> {
+        let text = ansi::strip(&self.text);
+        text.lines().find_map(|line| Place::read(line.trim_start().strip_prefix(ARROW)?))
+    }
+
+    pub fn code<'a>(&'a self, world: &'a World) -> &'a str {
+        self.code.as_deref().unwrap_or_else(|| world.code_for(&self.title()))
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Place {
+    pub file: String,
+    pub line: usize,
+}
+
+impl Place {
+    pub fn read(text: &str) -> Option<Place> {
+        let mut parts = text.trim().rsplitn(3, ':');
+        let line = parts.nth(1)?.parse().ok()?;
+        Some(Place { file: parts.next()?.to_string(), line })
+    }
+}
+
+const ARROW: &str = "--> ";
 const SUMMARIES: &[&str] = &[
     "aborting due to",
     "could not compile",
@@ -97,6 +129,30 @@ pub fn failures(output: &str) -> Vec<Failure> {
     found
 }
 
+pub fn panics(output: &str) -> String {
+    let output = ansi::strip(output);
+    let lines: Vec<&str> = output.lines().filter(|line| !line.starts_with(BACKTRACE_TIP)).collect();
+    let mut told: Vec<(String, String, usize)> = Vec::new();
+    for block in lines.chunk_by(|_, next| !next.contains(PANIC)) {
+        let text = block.join("\n").trim_end().to_string();
+        let (thread, text) = match text.split_once(PANIC) {
+            Some((thread, rest)) => (thread.split(" (").next().unwrap_or(thread).to_string() + PANIC, rest.to_string()),
+            None => (String::new(), text),
+        };
+        match told.iter_mut().find(|(_, other, _)| *other == text) {
+            Some((.., times)) => *times += 1,
+            None => told.push((thread, text, 0)),
+        }
+    }
+    let again = |times: usize| match times {
+        0 => String::new(),
+        1 => "\nThe same happened once more.".to_string(),
+        _ => format!("\nThe same happened {times} more times."),
+    };
+    let parts: Vec<String> = told.into_iter().map(|(thread, text, times)| thread + &text + &again(times)).collect();
+    parts.join("\n\n").trim_start_matches('\n').to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -111,6 +167,9 @@ mod tests {
         let found = notes(output);
         let facts: Vec<_> = found.iter().map(|n| (n.error, n.code.as_deref(), n.text.lines().count())).collect();
         assert_eq!(facts, [(false, None, 2), (true, Some("E0382"), 3), (true, None, 2)]);
+        assert_eq!(found[1].title(), "borrow of moved value");
+        assert_eq!(found[2].place(), None);
+        assert_eq!(Place::read("C:\\my games\\a.rs:4:13"), Some(Place { file: "C:\\my games\\a.rs".into(), line: 4 }));
     }
 
     #[test]
@@ -125,5 +184,16 @@ mod tests {
         assert_eq!((failure.test.as_str(), failure.place.as_str()), ("tests::a", "exercises/a.rs:40:9"));
         assert_eq!(failure.message.lines().count(), 5);
         assert!(failure.message.starts_with("my own print") && failure.message.ends_with("right: 4"));
+    }
+
+    #[test]
+    fn the_same_panic_is_told_once() {
+        let panic = |id: u32, place: &str| format!("\nthread '<unnamed>' ({id}) panicked at {place}:\nnot yet\n");
+        let tip = "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n";
+        let output = format!("hi\n{}{tip}{}{}", panic(1, "a.rs:9:5"), panic(2, "a.rs:9:5"), panic(3, "b.rs:1:1"));
+        let told = panics(&output);
+        assert_eq!(told.matches(PANIC).count(), 2);
+        assert!(told.starts_with("hi\n") && !told.contains("(1)") && !told.contains(BACKTRACE_TIP));
+        assert_eq!(panics("only a print\n"), "only a print");
     }
 }

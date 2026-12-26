@@ -1,4 +1,5 @@
 ---
+skill: Shared types | If client and server share types, the compiler checks both.
 package: guildboard
 stage: 4
 open: src/client.rs

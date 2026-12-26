@@ -1,3 +1,6 @@
+---
+skill: Supertraits | `trait Pet: Named` says that a pet has to be `Named`, too.
+---
 # One Trait Needs Another
 
 > A champion needs a name **and** a title. Without both, nobody can be a champion.

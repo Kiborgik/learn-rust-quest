@@ -1,3 +1,6 @@
+---
+skill: Box | A `Box` keeps its value on the heap, so types can contain themselves.
+---
 # The Box of Holding
 
 > In the Clockwork Tower there is a box. In the box is another box, and in that one is one more.

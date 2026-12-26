@@ -1,4 +1,5 @@
 ---
+skill: Never panic on input | Bad input becomes an `Err`. The caller decides what to do.
 fight: tests cracks
 ban: .unwrap(), .expect(, panic!
 ---

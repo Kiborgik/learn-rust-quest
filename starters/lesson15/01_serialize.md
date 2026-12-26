@@ -1,4 +1,5 @@
 ---
+skill: Writing JSON | `Serialize` turns your type into JSON.
 crates: serde serde_json
 ---
 # Writing JSON

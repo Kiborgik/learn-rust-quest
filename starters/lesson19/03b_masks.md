@@ -1,3 +1,6 @@
+---
+skill: Any and upcasting | With `Any`, you can ask a `dyn` value for its real type.
+---
 # Behind the Mask
 
 > There is a party, and all guests wear masks. One of them is a dragon. You want to find out who it is.

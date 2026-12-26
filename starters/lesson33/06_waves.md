@@ -1,3 +1,7 @@
+---
+skill: Breadth-first search | A queue visits near places first, so the first way is the shortest.
+golden: with while let
+---
 # The Shortest Way
 
 > You throw a stone into the water of the labyrinth. The wave runs into every corridor with the same speed. So it finds the shortest way to every place.

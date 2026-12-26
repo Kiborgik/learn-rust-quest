@@ -1,4 +1,5 @@
 ---
+skill: Zero-copy reading | A parser can point into the text and copy nothing.
 fight: errors curses
 ban: String, .to_string(), .to_owned(), .clone(), format!
 ---

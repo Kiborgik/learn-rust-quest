@@ -1,3 +1,6 @@
+---
+skill: Number types | Rust never mixes two number types. You convert with `as`.
+---
 # The Type Smith
 
 > The blacksmith makes things out of types. Today he mixed up the types, and all your things are broken.

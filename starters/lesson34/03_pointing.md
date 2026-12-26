@@ -1,4 +1,5 @@
 ---
+skill: Text without copies | A `&str` is only an address and a length.
 uses: scales.rs tally.rs
 ---
 # Borrow the Text

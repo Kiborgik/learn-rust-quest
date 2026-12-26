@@ -1,4 +1,5 @@
 ---
+skill: Reduce | Parts can join in any order, so the order must not matter.
 crates: rayon
 must: par_iter or into_par_iter
 ---

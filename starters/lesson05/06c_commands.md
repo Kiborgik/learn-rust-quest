@@ -1,4 +1,5 @@
 ---
+skill: Commands as an enum | An enum lists all commands, and one `match` runs them.
 must: matches!
 ---
 # The Command Stone

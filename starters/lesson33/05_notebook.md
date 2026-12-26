@@ -1,3 +1,6 @@
+---
+skill: Dynamic programming | Solve the small problems once and keep the answers.
+---
 # Write Down the Answers
 
 > On a staircase, you can take one or two steps at a time. How many ways are there to go up? For 5 steps you can count them. For 90 steps, even a computer needs far too long. But there is a trick.

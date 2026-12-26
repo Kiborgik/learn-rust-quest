@@ -1,3 +1,6 @@
+---
+skill: Generic or dyn | Use `dyn` when one list needs different types.
+---
 # The Spellbook
 
 > This is the last quest before the boss. You write a book that can store every kind of spell.

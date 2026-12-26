@@ -1,3 +1,6 @@
+---
+skill: Printing | `println!` fills each `{}` with the next value.
+---
 # Wake up, Ferris
 
 > Ferris the crab wakes up in a strange village. Time to say hello.

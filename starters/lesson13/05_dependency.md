@@ -1,4 +1,5 @@
 ---
+skill: Dependencies | `Cargo.toml` lists the crates, `Cargo.lock` keeps the versions.
 open: src/main.rs
 ---
 # Borrowing Tools

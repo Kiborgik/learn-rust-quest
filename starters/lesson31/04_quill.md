@@ -1,4 +1,5 @@
 ---
+skill: Buffered writing | A `BufWriter` writes big pieces. `flush` shows you the errors.
 uses: cellar.rs
 ---
 # Fewer Trips to the Disk

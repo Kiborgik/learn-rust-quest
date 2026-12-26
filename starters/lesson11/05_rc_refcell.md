@@ -1,3 +1,6 @@
+---
+skill: Shared and changeable | `Rc` gives many owners, `RefCell` lets them change the value.
+---
 # The Shared Workshop
 
 > The whole tower uses one shelf. Everybody can put things on it and take things from it.

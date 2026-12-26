@@ -1,4 +1,5 @@
 ---
+skill: Typed answers | `.json()` turns an answer into your type.
 crates: reqwest serde tokio
 uses: mock.rs
 ---

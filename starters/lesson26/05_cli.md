@@ -1,4 +1,5 @@
 ---
+skill: Thin tools | The tool only reads the command, calls the client and prints.
 package: guildboard
 stage: 5
 open: src/cli.rs

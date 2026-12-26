@@ -1,3 +1,6 @@
+---
+skill: Measuring | Measure in a release build, and look at the median.
+---
 # Measure First
 
 > "My program is faster now," says the merchant. "How much faster?" asks the weigh master. "It **feels** faster." This isn't a good answer.

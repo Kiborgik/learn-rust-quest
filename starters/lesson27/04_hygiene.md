@@ -1,3 +1,6 @@
+---
+skill: Hygiene | A name from inside a macro can't mix with your names.
+---
 # Hygiene
 
 > A good macro doesn't change your variables, and you can use it everywhere. These two macros have a problem with that.

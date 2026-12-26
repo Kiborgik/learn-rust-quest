@@ -1,3 +1,6 @@
+---
+skill: Result | A `Result` says that a function can fail, and why.
+---
 # Two Paths
 
 > The guard at the gate has two answers: "welcome", or "no" with a reason.

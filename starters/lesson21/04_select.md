@@ -1,4 +1,5 @@
 ---
+skill: select! | `select!` takes the first result and drops the others.
 crates: tokio
 ---
 # Who Is First?

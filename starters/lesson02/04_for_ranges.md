@@ -1,5 +1,7 @@
 ---
+skill: Ranges | `1..4` stops before the 4. `1..=4` takes it, too.
 must: step_by
+golden: with .rev()
 ---
 # Counting Crystals
 

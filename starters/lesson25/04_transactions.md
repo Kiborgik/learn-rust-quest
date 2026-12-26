@@ -1,4 +1,5 @@
 ---
+skill: Transactions | Only `commit` stores the changes: all of them or none.
 uses: vault.rs
 crates: anyhow sqlx tokio
 ---

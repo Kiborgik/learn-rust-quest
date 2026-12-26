@@ -1,4 +1,5 @@
 ---
+skill: Parallel iterators | `par_iter` uses all cores with one other word.
 crates: rayon
 must: into_par_iter or par_iter or par_bridge
 ---

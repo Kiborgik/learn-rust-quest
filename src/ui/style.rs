@@ -1,35 +1,33 @@
 use super::plain;
 use std::fmt::Display;
 
-pub type Style = fn(String) -> String;
+use super::skin::{Role, colored, dress, paint};
 
-pub fn paint(code: &str, s: impl Display) -> String {
-    if plain() { s.to_string() } else { format!("\x1b[{code}m{s}\x1b[0m") }
-}
+pub type Style = fn(String) -> String;
 
 pub fn bold(s: impl Display) -> String {
     paint("1", s)
 }
-pub fn dim(s: impl Display) -> String {
-    paint("2", s)
+pub fn soft(s: impl Display) -> String {
+    colored(Role::Soft, s)
 }
-pub fn red(s: impl Display) -> String {
-    paint("31", s)
+pub fn bad(s: impl Display) -> String {
+    colored(Role::Bad, s)
 }
-pub fn green(s: impl Display) -> String {
-    paint("32", s)
+pub fn good(s: impl Display) -> String {
+    colored(Role::Good, s)
 }
-pub fn yellow(s: impl Display) -> String {
-    paint("33", s)
+pub fn gold(s: impl Display) -> String {
+    colored(Role::Gold, s)
 }
-pub fn blue(s: impl Display) -> String {
-    paint("34", s)
+pub fn link(s: impl Display) -> String {
+    colored(Role::Link, s)
 }
-pub fn magenta(s: impl Display) -> String {
-    paint("35", s)
+pub fn foe(s: impl Display) -> String {
+    colored(Role::Foe, s)
 }
-pub fn cyan(s: impl Display) -> String {
-    paint("36", s)
+pub fn you(s: impl Display) -> String {
+    colored(Role::You, s)
 }
 
 pub fn as_is(s: String) -> String {
@@ -49,12 +47,12 @@ pub fn file_link(path: &std::path::Path, text: impl Display) -> String {
 
 pub fn window_title(text: &str) {
     if !plain() {
-        print!("\x1b]0;{text}\x07");
+        put!("\x1b]0;{text}\x07");
     }
 }
 
 pub fn show(s: &str) -> String {
-    if plain() { crate::ansi::strip(s) } else { s.to_string() }
+    if plain() { crate::ansi::strip(s) } else { dress(s) }
 }
 
 #[cfg(test)]

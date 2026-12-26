@@ -1,4 +1,5 @@
 ---
+skill: Context | `.context("...")` says what the program was doing.
 crates: anyhow
 ---
 # Where Did It Happen?

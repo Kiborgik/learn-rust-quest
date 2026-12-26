@@ -1,3 +1,6 @@
+---
+skill: Mixed operators | `impl Add<u32> for Gold` lets you add another type.
+---
 # Math with Gold
 
 > You want to add 5 to your gold, or multiply it by 3. But 5 is a number and not `Gold`, so Rust doesn't know what to do.

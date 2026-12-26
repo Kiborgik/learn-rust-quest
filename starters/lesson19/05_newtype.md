@@ -1,3 +1,6 @@
+---
+skill: The orphan rule | The trait or the type has to be yours.
+---
 # The Orphan Rule
 
 > You can't change the flag of the king. But you can make your own flag and put his flag on it.

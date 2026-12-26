@@ -1,4 +1,5 @@
 ---
+skill: Library crates | Put the code into a library and keep `main` small.
 tests: tests/books.rs
 ---
 # The Library Crate

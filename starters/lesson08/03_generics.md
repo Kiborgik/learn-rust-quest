@@ -1,3 +1,6 @@
+---
+skill: Generics | `<T>` stands for a type that the caller chooses.
+---
 # One Spell, Many Targets
 
 > You don't want to learn a new spell for every monster. With generics, one spell works for many types.

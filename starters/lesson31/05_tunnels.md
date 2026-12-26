@@ -1,4 +1,5 @@
 ---
+skill: Recursion | A function can call itself for every folder in a folder.
 uses: cellar.rs
 ---
 # Folders in Folders

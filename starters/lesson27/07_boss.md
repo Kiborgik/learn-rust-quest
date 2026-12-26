@@ -1,4 +1,5 @@
 ---
+skill: Order of rules | Special rules come first, the general one comes last.
 fight: errors spells
 ---
 # The Grimoire

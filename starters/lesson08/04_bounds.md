@@ -1,4 +1,5 @@
 ---
+skill: Trait bounds | `T: Display` says what the type has to be able to do.
 uses: creatures.rs
 ---
 # Promise First

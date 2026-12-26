@@ -1,3 +1,6 @@
+---
+skill: Choosing parameters | Take `&` to read, `&mut` to change, the value to keep it.
+---
 # The Toll Gate
 
 > The gatekeeper asks one question about each function: does it read the value, change it, or keep it?

@@ -1,4 +1,5 @@
 ---
+skill: Wrapping a future | A future in a future can count, log or stop it.
 uses: clockwork.rs
 ---
 # Not Forever

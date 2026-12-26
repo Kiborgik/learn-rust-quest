@@ -1,3 +1,6 @@
+---
+skill: Weak | A `Weak` points at a value and doesn't keep it alive.
+---
 # Weak Links
 
 > Every room owns the tower, and the tower owns every room. So Rust can never delete them.

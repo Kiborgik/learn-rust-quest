@@ -13,6 +13,13 @@ pub enum Rule {
     FirstTry(u32),
     Beasts(u32),
     Echoes(u32),
+    Tame(u32),
+    Golden(u32),
+    Seals(u32),
+    Plus(u32),
+    Taught(u32),
+    Facts(u32),
+    Secret,
 }
 
 pub struct Award {
@@ -23,6 +30,8 @@ pub struct Award {
     pub rule: Rule,
     pub region: Option<u32>,
 }
+
+const SECRET_XP: u32 = 10;
 
 type Milestone = (&'static str, &'static str, &'static str, u32, Rule);
 
@@ -37,6 +46,14 @@ const MILESTONES: &[Milestone] = &[
     ("beasts_30", "Monster Expert", "Meet 30 different compiler errors", 200, Rule::Beasts(30)),
     ("echoes_25", "Good Memory", "Answer 25 echoes right", 100, Rule::Echoes(25)),
     ("echoes_200", "Perfect Memory", "Answer 200 echoes right", 400, Rule::Echoes(200)),
+    ("tame_1", "Animal Friend", "Tame a monster: beat it in three quests", 25, Rule::Tame(1)),
+    ("tame_15", "Monster Zoo", "Tame 15 monsters", 200, Rule::Tame(15)),
+    ("golden_10", "Gold Digger", "Reach 10 golden goals", 50, Rule::Golden(10)),
+    ("golden_100", "Heart of Gold", "Reach 100 golden goals", 300, Rule::Golden(100)),
+    ("seals_50", "Clean Claws", "Get 50 seals for style", 100, Rule::Seals(50)),
+    ("plus_7", "From Nothing", "Win 7 quests that start with an empty file", 200, Rule::Plus(7)),
+    ("taught_10", "Good Teacher", "Explain 10 skills to the apprentice", 100, Rule::Taught(10)),
+    ("facts_20", "Storyteller", "Find 20 true stories in chests", 100, Rule::Facts(20)),
     ("halfway", "Local Hero", "Clear Act I", 150, Rule::Through(6)),
     ("core_complete", "Core Rust", "Clear Acts I and II", 300, Rule::Through(12)),
     ("workshop", "Master of Tools", "Clear Acts I to III", 350, Rule::Through(18)),
@@ -83,7 +100,15 @@ pub fn awards(world: &World) -> Vec<Award> {
         rule,
         region: None,
     });
-    world.regions().flat_map(own).chain(milestones).collect()
+    let secrets = world.secrets.iter().map(|secret| Award {
+        id: format!("secret_{}", secret.word),
+        name: secret.trophy.clone(),
+        about: format!("You said `{}`", secret.word),
+        xp: SECRET_XP,
+        rule: Rule::Secret,
+        region: None,
+    });
+    world.regions().flat_map(own).chain(milestones).chain(secrets).collect()
 }
 
 pub fn earned(world: &World, save: &Save, rule: Rule) -> bool {
@@ -93,6 +118,7 @@ pub fn earned(world: &World, save: &Save, rule: Rule) -> bool {
         let last = world.regions().position(|r| r.number == n);
         last.is_some_and(|last| world.regions().take(last + 1).flat_map(|r| &r.quests).all(done))
     };
+    let enough = |count: usize, n: u32| count >= n as usize;
     match rule {
         Rule::FirstQuest => !save.done.is_empty(),
         Rule::Boss(n) => all_in(n, &|q| !q.boss || done(q)),
@@ -101,9 +127,16 @@ pub fn earned(world: &World, save: &Save, rule: Rule) -> bool {
         Rule::Through(n) => through(n),
         Rule::Everything => world.quests().all(done),
         Rule::Streak(n) => save.best_streak >= n,
-        Rule::FirstTry(n) => save.first_try.len() >= n as usize,
-        Rule::Beasts(n) => save.beasts.len() >= n as usize,
         Rule::Echoes(n) => save.echoes_right >= n,
+        Rule::FirstTry(n) => enough(save.first_try.len(), n),
+        Rule::Beasts(n) => enough(save.beasts.len(), n),
+        Rule::Tame(n) => enough(world.beasts.iter().filter(|beast| save.is_tame(&beast.code)).count(), n),
+        Rule::Golden(n) => enough(save.golden.len(), n),
+        Rule::Seals(n) => enough(save.seals.len(), n),
+        Rule::Plus(n) => enough(save.plus.len(), n),
+        Rule::Taught(n) => enough(save.taught.len(), n),
+        Rule::Facts(n) => enough(save.facts.len(), n),
+        Rule::Secret => false,
     }
 }
 

@@ -1,4 +1,5 @@
 ---
+skill: Broken input | Real data has broken bytes. Decide what happens with them.
 uses: leviathan.rs
 ban: read_to_string, read_to_end
 fight: score 100 fathoms

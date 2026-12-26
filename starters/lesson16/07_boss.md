@@ -1,4 +1,5 @@
 ---
+skill: Reports from chains | `into_grouping_map` makes groups without a loop.
 crates: itertools regex
 fight: tests tentacles
 ban: let mut, for * in, while, loop, .push(

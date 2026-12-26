@@ -1,4 +1,5 @@
 ---
+skill: State and rules | Rules change the state and don't print anything.
 package: dungeon
 stage: 2
 open: src/game.rs

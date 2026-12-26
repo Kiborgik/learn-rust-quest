@@ -1,5 +1,7 @@
 ---
+skill: Combinators | `map`, `and_then` and `ok_or` replace most `match`es.
 ban: match, if let
+golden: with .ok_or
 ---
 # Shifting Shapes
 

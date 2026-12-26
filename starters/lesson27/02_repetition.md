@@ -1,3 +1,6 @@
+---
+skill: Repetitions | `$( ... ),*` fits any number of things with commas.
+---
 # Many Voices
 
 > A macro with one argument is easy. Now you want a macro that takes as many as you like.

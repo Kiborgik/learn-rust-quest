@@ -1,3 +1,7 @@
+---
+skill: Two items at once | `swap` borrows a list only once and changes two items.
+golden: with .swap
+---
 # Two Changes at Once
 
 > Lumi is hurt, and Ferris has a potion. Now you have to change two heroes at the same time.

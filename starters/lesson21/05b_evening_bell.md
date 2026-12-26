@@ -1,4 +1,5 @@
 ---
+skill: Graceful shutdown | Take no new work, finish the old work, then stop.
 crates: tokio
 ---
 # The Evening Bell

@@ -1,3 +1,7 @@
+---
+skill: HashMap | With the key you find its value fast, also in a big map.
+golden: with .unwrap_or
+---
 # The Price Ledger
 
 > A shop needs a list of prices. For every name there is a number. Your list is still empty.

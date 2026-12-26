@@ -1,4 +1,5 @@
 ---
+skill: Bugs that can't compile | The best check is a type that can't be wrong.
 fight: tests burglars
 ---
 # The Grand Architect

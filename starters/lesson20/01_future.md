@@ -1,4 +1,5 @@
 ---
+skill: Futures | `poll` asks "are you ready?" The waker says when to ask again.
 uses: clockwork.rs
 ---
 # Not Ready Yet

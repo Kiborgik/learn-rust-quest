@@ -1,3 +1,6 @@
+---
+skill: Associated types | With `type Item`, every type has exactly one answer.
+---
 # The Bag of Holding
 
 > There are many kinds of bags. Each kind of bag holds one type of thing.

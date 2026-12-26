@@ -1,4 +1,5 @@
 ---
+skill: Grids | One `Vec` holds a grid: the index is `y * width + x`.
 package: dungeon
 stage: 1
 open: src/map.rs

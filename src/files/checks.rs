@@ -4,11 +4,26 @@ const STATEMENTS: &[&str] =
     &["let", "for", "while", "if", "match", "loop", "unsafe", "fn", "struct", "impl", "use", "const", "static", "{"];
 const BOSS_HP: &str = "HP: ";
 const PATTERN: &str = "matches!";
+const ONLY_IN_TESTS: &str = "#[cfg(test)]";
+const MODULE: &str = "mod tests {";
+const EMPTY_PROGRAM: &str = "fn main() {}\n";
 const TAB: usize = 4;
 const WIDEST: usize = 120;
 
+pub fn own_code(text: &str) -> &str {
+    let own = text.split(MODULE).next().unwrap_or(text);
+    own.trim_end().strip_suffix(ONLY_IN_TESTS).unwrap_or(own)
+}
+
+pub fn without_code(text: &str) -> String {
+    match &text[own_code(text).len()..] {
+        "" => EMPTY_PROGRAM.to_string(),
+        tests => tests.to_string(),
+    }
+}
+
 pub fn test_module(checks: &str) -> String {
-    format!("#[cfg(test)]\nmod tests {{\n{}}}\n", shift(&format!("use super::*;\n\n{}", tests(checks, 2 * TAB)), TAB))
+    format!("{ONLY_IN_TESTS}\n{MODULE}\n{}}}\n", shift(&format!("use super::*;\n\n{}", tests(checks, 2 * TAB)), TAB))
 }
 
 pub fn test_file(checks: &str) -> String {

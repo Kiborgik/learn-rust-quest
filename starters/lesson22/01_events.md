@@ -1,4 +1,5 @@
 ---
+skill: Log levels | A level says how important a message is.
 crates: tracing tracing-subscriber
 uses: capture.rs
 ---

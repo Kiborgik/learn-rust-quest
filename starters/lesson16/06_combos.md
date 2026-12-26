@@ -1,4 +1,5 @@
 ---
+skill: Combinations | `array_combinations` gives every pair exactly once.
 crates: itertools
 ban: let mut, for * in, while, loop
 ---

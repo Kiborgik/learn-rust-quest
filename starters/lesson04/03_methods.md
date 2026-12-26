@@ -1,3 +1,6 @@
+---
+skill: Methods | `&self` reads, `&mut self` changes, `self` uses the value up.
+---
 # Skills and Abilities
 
 > You buy a potion. You only check if it is empty, and then the potion is gone. Something is wrong here.

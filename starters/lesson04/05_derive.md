@@ -1,3 +1,6 @@
+---
+skill: Derive | With `#[derive(...)]` the compiler writes code for your type.
+---
 # Debug Sight
 
 > The guild can't print, compare or copy your items. One line above each struct changes that.

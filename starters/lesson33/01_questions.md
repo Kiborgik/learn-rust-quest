@@ -1,4 +1,5 @@
 ---
+skill: How work grows | A loop in a loop gets 100 times slower with 10 times the items.
 uses: runes.rs tally.rs
 ---
 # How the Work Grows

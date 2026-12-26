@@ -1,4 +1,5 @@
 ---
+skill: Waiting well | Ask all at once, and poll only when a waker calls.
 uses: oracle.rs
 fight: score 200 sand
 ---

@@ -1,3 +1,6 @@
+---
+skill: Impls by macro | One macro can write the same `impl` for many types.
+---
 # The Copying Spell
 
 > You need the same `impl` for `i32`, for `i64`, for `u8` and so on. A macro can write all of them for you.

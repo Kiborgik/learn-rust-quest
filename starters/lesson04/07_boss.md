@@ -1,4 +1,5 @@
 ---
+skill: Types with rules | The methods of a type decide what can happen to it.
 fight: score 200 health
 ---
 # The Guild Champion

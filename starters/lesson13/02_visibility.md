@@ -1,4 +1,5 @@
 ---
+skill: Private and public | Everything is private until you write `pub`.
 open: src/forge.rs
 tests: src/main.rs
 ban: pub sharpness

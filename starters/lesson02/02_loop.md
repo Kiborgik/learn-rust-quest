@@ -1,3 +1,6 @@
+---
+skill: Loops with a result | `break` can bring a value out of a `loop`.
+---
 # The Endless Echo
 
 > Ferris shouts into a deep cave. Every echo is twice as loud as the one before.

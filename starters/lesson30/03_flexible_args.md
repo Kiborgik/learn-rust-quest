@@ -1,3 +1,6 @@
+---
+skill: Easy arguments | `impl Into<String>` to keep a text, `&str` to read it.
+---
 # Easy to Call
 
 > New heroes want to join. Some send one name, and some send a list. A friendly clerk accepts both.

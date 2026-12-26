@@ -1,3 +1,6 @@
+---
+skill: Builders | Each method takes `self` and returns it, so calls form a chain.
+---
 # A Sword, Please
 
 > "A sword, please." - "Which steel? Which length? Which colour? For the left hand? With your name on it?" - "...Just a sword, please."

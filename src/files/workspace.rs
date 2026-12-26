@@ -1,3 +1,4 @@
+use super::checks::without_code;
 use super::starters::{EDITION, Piece, pieces};
 use super::versions::{Versions, content_hash};
 use super::{BACKUP, exercises, home};
@@ -162,6 +163,29 @@ fn player_files(quest: &Quest) -> io::Result<BTreeSet<String>> {
     Ok(files.into_iter().map(|f| format!("{folder}/{f}")).collect())
 }
 
+pub fn snapshot(quest: &Quest) -> Vec<(String, String)> {
+    let is_code = |path: &String| !path.contains("/tests/") && !path.ends_with(".md");
+    let paths = player_files(quest).unwrap_or_default().into_iter().filter(is_code);
+    paths.filter_map(|path| Some((path.clone(), fs::read_to_string(exercises().join(path)).ok()?))).collect()
+}
+
+pub fn empty(world: &World, quest: &Quest) -> io::Result<()> {
+    let open = pieces(world, quest)?.into_iter().find(|piece| piece.path == quest.open);
+    let text = open.map(|piece| String::from_utf8_lossy(&piece.data).into_owned()).unwrap_or_default();
+    put(&[(quest.open.clone(), without_code(&text))])
+}
+
+pub fn put(files: &[(String, String)]) -> io::Result<()> {
+    for (path, text) in files {
+        let target = exercises().join(path);
+        if let Some(current) = read_if_there(&target)?.filter(|current| current != text.as_bytes()) {
+            write(&backup_of(path), &current)?;
+        }
+        write(&target, text.as_bytes())?;
+    }
+    Ok(())
+}
+
 fn editor_manifest(world: &World) -> String {
     let packages: BTreeSet<&String> = world.quests().filter_map(|q| q.package.as_ref()).collect();
     let mut text = EDITOR_MANIFEST.replace("{EDITION}", EDITION);
@@ -258,8 +282,8 @@ mod tests {
 
     #[test]
     fn an_update_touches_only_untouched_files() {
-        let _home = empty_home();
-        let world = world::open().unwrap();
+        empty_home();
+        let world = world::small();
         sync(world).unwrap();
         let mut versions = Versions::load();
         let files =
@@ -281,8 +305,8 @@ mod tests {
 
     #[test]
     fn a_file_follows_its_quest_to_the_new_number() {
-        let _home = empty_home();
-        let world = world::open().unwrap();
+        empty_home();
+        let world = world::small();
         let mut versions = Versions::default();
         let old_places = [("lesson01/77_hello.rs", "mine"), ("lesson01/78_variables.rs", "old")];
         for (path, now) in old_places {
@@ -300,8 +324,8 @@ mod tests {
 
     #[test]
     fn restore_backs_up_what_it_replaces() {
-        let _home = empty_home();
-        let world = world::open().unwrap();
+        empty_home();
+        let world = world::small();
         sync(world).unwrap();
         let starter = text(HELLO);
         put(HELLO, "mine");
@@ -313,8 +337,8 @@ mod tests {
 
     #[test]
     fn restore_in_a_shared_project_changes_one_file() {
-        let _home = empty_home();
-        let world = world::open().unwrap();
+        empty_home();
+        let world = world::small();
         sync(world).unwrap();
         let (own, other) = ("lesson35/dungeon/src/game.rs", "lesson35/dungeon/src/map.rs");
         let starter = text(own);
@@ -326,8 +350,8 @@ mod tests {
 
     #[test]
     fn a_full_reset_reaches_every_file() {
-        let _home = empty_home();
-        let world = world::open().unwrap();
+        empty_home();
+        let world = world::small();
         sync(world).unwrap();
         let (starter, extra) = (text(UNOPENED), UNOPENED.replace("main", "bow"));
         put(UNOPENED, "mine");

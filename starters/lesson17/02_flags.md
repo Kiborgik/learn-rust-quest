@@ -1,4 +1,5 @@
 ---
+skill: Options and switches | `bool` is a switch, and an `Option` may be missing.
 open: src/main.rs
 crates: clap
 ---

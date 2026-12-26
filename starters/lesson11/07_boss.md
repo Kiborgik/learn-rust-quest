@@ -1,4 +1,5 @@
 ---
+skill: Memory leaks | Values that own each other are never freed.
 fight: score 10 gears
 ---
 # The Clockwork Titan

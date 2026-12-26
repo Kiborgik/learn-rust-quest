@@ -1,4 +1,5 @@
 ---
+skill: anyhow | `anyhow::Result` takes every error. Programs use it.
 crates: anyhow
 ---
 # Any Error Will Do

@@ -1,3 +1,6 @@
+---
+skill: Paths to files | `join` builds a path that works on every system.
+---
 # The Way to a File
 
 > On Windows, a path has `\` between its parts. On Linux it has `/`. If you write paths by hand, your program only works on one of them.

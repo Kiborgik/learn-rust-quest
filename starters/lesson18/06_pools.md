@@ -1,4 +1,5 @@
 ---
+skill: Thread pools | A pool says how many threads may work.
 crates: rayon
 ---
 # Hire Your Own Crew

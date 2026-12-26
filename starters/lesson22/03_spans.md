@@ -1,4 +1,5 @@
 ---
+skill: Spans | A span gives its fields to every message inside of it.
 crates: tracing tracing-subscriber
 uses: capture.rs
 ---

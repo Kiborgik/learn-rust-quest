@@ -1,4 +1,5 @@
 ---
+skill: Round trips | `load(save(x))` has to give `x` again.
 package: dungeon
 stage: 7
 open: src/save.rs

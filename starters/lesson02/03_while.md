@@ -1,3 +1,6 @@
+---
+skill: While loops | `while` checks its condition before every round.
+---
 # Torchlight Countdown
 
 > Your torch will go out soon. Count the last seconds of light.

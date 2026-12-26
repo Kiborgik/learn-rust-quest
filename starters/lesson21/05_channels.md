@@ -1,4 +1,5 @@
 ---
+skill: Async channels | A full channel lets a fast sender wait.
 crates: tokio
 must: spawn, oneshot
 ---

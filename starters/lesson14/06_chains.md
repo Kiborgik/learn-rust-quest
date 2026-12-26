@@ -1,4 +1,5 @@
 ---
+skill: Causes | An error can keep the error that caused it.
 crates: thiserror
 test crates: anyhow
 ---

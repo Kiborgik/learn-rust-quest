@@ -1,4 +1,5 @@
 ---
+skill: Crawling | Keep a list of places you know, and visit each one once.
 uses: mock.rs towers.rs
 crates: reqwest serde serde_json tokio
 fight: score 40 eyes

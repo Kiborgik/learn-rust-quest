@@ -1,4 +1,5 @@
 ---
+skill: Valid choices | `clap` stops wrong values before your code runs.
 open: src/main.rs
 crates: clap
 ---

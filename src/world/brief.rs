@@ -1,6 +1,7 @@
 use super::blocks::{Block, FENCE, blocks};
 use super::fight::Fight;
 use std::collections::BTreeMap;
+use std::str::FromStr;
 
 #[derive(Debug)]
 pub struct Brief {
@@ -14,6 +15,7 @@ pub struct Brief {
     pub hints: Vec<Vec<Block>>,
     pub solution: Vec<Block>,
     pub quiz: Quiz,
+    pub code: Option<String>,
     pub settings: Settings,
 }
 
@@ -37,6 +39,34 @@ pub struct Settings {
     pub ban: Vec<String>,
     pub must: Vec<Vec<String>>,
     pub fight: Option<Fight>,
+    pub skill: Skill,
+    pub golden: Goal,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum Goal {
+    #[default]
+    Short,
+    With(String),
+    Without(String),
+}
+
+impl FromStr for Goal {
+    type Err = String;
+
+    fn from_str(text: &str) -> Result<Goal, String> {
+        match text.split_once(' ') {
+            Some(("with", word)) => Ok(Goal::With(word.into())),
+            Some(("without", word)) => Ok(Goal::Without(word.into())),
+            _ => Err(format!("a golden goal starts with `with` or `without`: {text}")),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Skill {
+    pub name: String,
+    pub sentence: String,
 }
 
 const RULER: &str = "---\n";
@@ -56,11 +86,12 @@ impl Brief {
             art: parts.art,
             lesson: parts.sections.remove("").unwrap_or_default(),
             task: parts.sections.remove("task").ok_or("no Task section")?,
-            checks: parts.sections.remove("checks").map(checks).transpose()?,
+            checks: parts.sections.remove("checks").map(|blocks| code_in(blocks, "Checks")).transpose()?,
             victory: parts.sections.remove("victory").unwrap_or_default(),
             hints: hints(parts.sections.remove("hints").unwrap_or_default())?,
             solution: parts.sections.remove("solution").ok_or("no Solution section")?,
             quiz: quiz(parts.sections.remove("quiz").ok_or("no Quiz section")?)?,
+            code: parts.sections.remove("code").map(|blocks| code_in(blocks, "Code")).transpose()?,
             settings: Settings::parse(front)?,
         })
     }
@@ -128,10 +159,10 @@ fn split_front(source: &str) -> (&str, &str) {
     source.strip_prefix(RULER).and_then(|rest| rest.split_once(RULER)).unwrap_or(("", source))
 }
 
-fn checks(blocks: Vec<Block>) -> Result<String, String> {
+fn code_in(blocks: Vec<Block>, section: &str) -> Result<String, String> {
     match blocks.into_iter().next() {
         Some(Block::Code { body, .. }) => Ok(body),
-        _ => Err("the Checks section needs a code block".into()),
+        _ => Err(format!("the {section} section needs a code block")),
     }
 }
 
@@ -196,6 +227,11 @@ impl Settings {
                 "ban" => settings.ban = list(value, ", "),
                 "must" => settings.must = value.split(", ").map(|choice| list(choice, " or ")).collect(),
                 "fight" => settings.fight = Some(value.parse()?),
+                "skill" => {
+                    let (name, sentence) = value.split_once(" | ").ok_or("a skill is a name | a sentence")?;
+                    settings.skill = Skill { name: name.into(), sentence: sentence.into() };
+                }
+                "golden" => settings.golden = value.parse()?,
                 other => return Err(format!("unknown setting: {other}")),
             }
         }

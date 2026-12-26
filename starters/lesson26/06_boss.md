@@ -1,4 +1,5 @@
 ---
+skill: Strict settings | Refuse to start with a key you don't know.
 package: guildboard
 stage: 6
 open: src/server.rs

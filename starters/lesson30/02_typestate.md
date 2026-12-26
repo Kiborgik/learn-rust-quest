@@ -1,3 +1,6 @@
+---
+skill: Typestate | Put the state into the type, and wrong steps don't compile.
+---
 # The Locked Door
 
 > In this house, you can't open a locked door, not even by mistake. The compiler stops you.

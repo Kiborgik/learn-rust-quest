@@ -1,3 +1,6 @@
+---
+skill: Your own collection | `FromIterator` lets `collect` build your type.
+---
 # Your Own Collection
 
 > You wrote your own list type, `Party`. Now people want to use it like a `Vec`: with `for`, `collect` and `extend`.

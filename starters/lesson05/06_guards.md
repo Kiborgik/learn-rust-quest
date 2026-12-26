@@ -1,4 +1,5 @@
 ---
+skill: Guards | An `if` after a pattern has to be true, too.
 must: @
 ---
 # Guarded Gates

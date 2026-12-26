@@ -1,4 +1,5 @@
 ---
+skill: Modules | `mod tools;` loads the file `tools.rs`. Rust loads nothing by itself.
 open: src/main.rs
 ---
 # Open the Workshop

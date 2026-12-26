@@ -1,5 +1,7 @@
 ---
+skill: Iterator chains | `map` and `filter` are steps, and `collect` runs them.
 ban: for * in, while, .push(
+golden: with .zip
 ---
 # Step by Step
 

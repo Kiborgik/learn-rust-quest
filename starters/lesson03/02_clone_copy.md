@@ -1,3 +1,6 @@
+---
+skill: Copy and clone | Rust copies small values. For a `String` you call `clone`.
+---
 # The Mirror Forge
 
 > The Mirror Forge can copy any item. It copies small things by itself. For big things you have to ask.

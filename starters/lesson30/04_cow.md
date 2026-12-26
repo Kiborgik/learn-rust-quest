@@ -1,3 +1,6 @@
+---
+skill: Cow | A `Cow` borrows, and only owns if something changes.
+---
 # Borrow or Copy
 
 > The smith makes a new blade for everybody, even if the old one is still good. This takes too much time.

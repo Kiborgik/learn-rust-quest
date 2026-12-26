@@ -1,4 +1,5 @@
 ---
+skill: Testing the limits | Most bugs are at a limit, so test both sides of it.
 uses: mimics.rs
 ---
 # Test the Limits

@@ -1,4 +1,5 @@
 ---
+skill: Joining futures | Two futures take turns on one thread while they wait.
 uses: clockwork.rs
 ---
 # Two at Once

@@ -1,4 +1,5 @@
 ---
+skill: Subcommands | An enum gives your tool several commands.
 open: src/main.rs
 crates: clap
 ---

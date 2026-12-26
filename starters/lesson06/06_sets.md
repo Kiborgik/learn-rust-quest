@@ -1,3 +1,6 @@
+---
+skill: Sets and order | `BTree` types are always sorted. `Hash` types have no order.
+---
 # Unique Relics
 
 > A collector only buys things that he doesn't have yet. And he wants his list in alphabetical order.

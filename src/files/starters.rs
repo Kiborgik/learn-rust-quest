@@ -28,7 +28,10 @@ pub fn pieces(world: &World, quest: &Quest) -> io::Result<Vec<Piece>> {
             format!("{folder}/{}", if quest.is_staged() { "tests" } else { "src" })
         }
         None => {
-            found.push(copy(&quest.open, quest.open.clone())?);
+            found.push(match &quest.brief.code {
+                Some(code) => Piece { data: format!("{}\n", code.trim_end()).into_bytes(), path: quest.open.clone() },
+                None => copy(&quest.open, quest.open.clone())?,
+            });
             world.region_of(quest).folder.clone()
         }
     };
@@ -69,12 +72,12 @@ fn copy(from: &str, path: String) -> io::Result<Piece> {
 
 fn brief(quest: &Quest) -> io::Result<Piece> {
     let path = format!("{}.md", quest.stem);
-    let source = read(&super::starters().join(&path))?;
+    let source = read(&super::source_of(quest).join(&path))?;
     Ok(Piece { data: without_spoilers(&String::from_utf8_lossy(&source)).into_bytes(), path })
 }
 
 fn manifest(world: &World, quest: &Quest, folder: &str) -> io::Result<String> {
-    let name = quest.brief.settings.package.as_ref().unwrap_or(&quest.id);
+    let name = quest.crate_name();
     let mut text = format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"{EDITION}\"\n");
     for (table, wanted) in CRATE_TABLES {
         let sharing = world.quests().filter(|q| q.package.as_deref() == Some(folder));

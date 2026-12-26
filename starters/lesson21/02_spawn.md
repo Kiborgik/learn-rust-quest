@@ -1,4 +1,5 @@
 ---
+skill: Tasks | `tokio::spawn` starts work that runs by itself.
 crates: tokio
 ---
 # Send the Scouts

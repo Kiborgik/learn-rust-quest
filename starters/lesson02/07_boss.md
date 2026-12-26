@@ -1,4 +1,5 @@
 ---
+skill: Control flow | `if`, `match` and loops decide which line runs next.
 fight: phases 3 rounds
 ---
 # The Cave Troll

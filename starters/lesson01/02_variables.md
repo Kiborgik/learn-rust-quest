@@ -1,3 +1,6 @@
+---
+skill: Variables | `let` makes a variable, and Rust finds its type.
+---
 # Name Your Hero
 
 > The village elder wants to write your name into the Book of Heroes. In Rust, you make a name with `let`.

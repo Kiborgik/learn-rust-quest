@@ -1,3 +1,6 @@
+---
+skill: Move closures | With `move`, a thread owns everything that it uses.
+---
 # Packing Supplies
 
 > A bee flies far away. It needs its own food, because it can't come back to eat.

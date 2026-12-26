@@ -1,4 +1,5 @@
 ---
+skill: Heavy work | Hard math without neighbors is best for many cores.
 open: src/main.rs
 crates: rayon
 ---

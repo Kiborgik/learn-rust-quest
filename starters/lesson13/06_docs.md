@@ -1,3 +1,6 @@
+---
+skill: Doc comments | The examples in `///` comments are tests, too.
+---
 # Scrolls of Documentation
 
 > Every tool in the workshop has a page with examples. If an example is wrong, you see it at once.

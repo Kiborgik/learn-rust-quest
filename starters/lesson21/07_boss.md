@@ -1,4 +1,5 @@
 ---
+skill: Dropping a future | Drop a slow future, and everything in it goes, too.
 crates: tokio
 uses: storm.rs
 fight: score 24 thunder

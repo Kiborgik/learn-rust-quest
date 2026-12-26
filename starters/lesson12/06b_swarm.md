@@ -1,4 +1,5 @@
 ---
+skill: Choosing a tool | Return a result if you can. Share a value only if you must.
 must: thread
 ---
 # The Beekeeper's Tools

@@ -1,4 +1,5 @@
 ---
+skill: Safe globals | Use an atomic or a `Mutex` instead of `static mut`.
 ban: static mut, unsafe
 ---
 # A Counter for All

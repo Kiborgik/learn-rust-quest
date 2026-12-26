@@ -1,4 +1,5 @@
 ---
+skill: Files | `fs::read_to_string` can fail, and `kind()` tells you why.
 uses: cellar.rs
 ---
 # Save the Score

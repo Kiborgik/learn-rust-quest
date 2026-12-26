@@ -1,4 +1,5 @@
 ---
+skill: Testing for errors | Check which error comes, not only that one comes.
 uses: mimics.rs
 ---
 # It Should Say No

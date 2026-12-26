@@ -18,6 +18,10 @@ impl Echo {
         Echo::at(if right { self.level + 1 } else { 0 }, today)
     }
 
+    pub fn light(&self, today: u32) -> f32 {
+        if self.due <= today { 0.1 } else { 0.35 + 0.65 * self.level as f32 / (GAPS.len() - 1) as f32 }
+    }
+
     fn at(level: u32, today: u32) -> Echo {
         let level = level.min(GAPS.len() as u32 - 1);
         Echo { level, due: today + GAPS[level as usize] }
@@ -25,6 +29,11 @@ impl Echo {
 }
 
 impl Save {
+    pub fn light(&self, id: &str, today: u32) -> Option<f32> {
+        let known = self.done.contains(id);
+        known.then(|| self.echoes.get(id).map_or(0.35, |echo| echo.light(today)))
+    }
+
     pub fn due_echoes(&self, today: u32) -> Vec<String> {
         let mut due: Vec<(u32, &String)> =
             self.echoes.iter().filter(|(_, e)| e.due <= today).map(|(id, e)| (e.level, id)).collect();

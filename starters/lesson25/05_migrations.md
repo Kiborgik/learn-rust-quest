@@ -1,4 +1,5 @@
 ---
+skill: Migrations | Every change of a table is a new SQL file with a number.
 uses: vault.rs
 crates: sqlx tokio
 ---

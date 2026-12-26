@@ -1,3 +1,6 @@
+---
+skill: Closures | A closure is a small function that can use the variables around it.
+---
 # Small Spells
 
 > At the River of Iterators you learn small spells. They are functions without a name.

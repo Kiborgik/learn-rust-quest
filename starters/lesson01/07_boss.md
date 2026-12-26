@@ -1,4 +1,5 @@
 ---
+skill: Error by error | Fix the first error, save, and look again.
 fight: errors scales
 ---
 # The Compiler Dragon

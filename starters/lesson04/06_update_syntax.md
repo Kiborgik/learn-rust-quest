@@ -1,4 +1,5 @@
 ---
+skill: Struct update | `..old` takes all other fields from an old value.
 must: let Armor or let &Armor
 ---
 # Copycat Armor

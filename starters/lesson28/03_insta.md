@@ -1,4 +1,5 @@
 ---
+skill: Snapshot tests | A snapshot shows what changed. Read it before you accept it.
 test crates: insta
 ---
 # A Picture of the Output

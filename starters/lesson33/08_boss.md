@@ -1,6 +1,8 @@
 ---
+skill: Planning again | If the world changes, look for the way again.
 uses: labyrinth.rs
 fight: score 100 rage
+golden: with .is_some_and
 ---
 # The Minotaur
 

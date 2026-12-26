@@ -1,4 +1,5 @@
 ---
+skill: The API layer | A handler is one line, and errors get their status once.
 package: guildboard
 stage: 3
 open: src/api.rs

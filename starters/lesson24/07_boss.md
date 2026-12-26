@@ -1,4 +1,5 @@
 ---
+skill: Check and act together | Look and take under one lock, or somebody is faster.
 crates: axum serde serde_json tokio
 test crates: http-body-util tower
 uses: testkit.rs tide.rs

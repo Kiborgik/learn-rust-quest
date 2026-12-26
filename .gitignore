@@ -2,6 +2,8 @@
 /.quest
 # Your working copies, created from starters/ on first run.
 /exercises/
+# Quests that you make yourself.
+/my-quests/
 # Leftovers from checking starter packages standalone.
 /starters/**/Cargo.lock
 /starters/**/proptest-regressions/

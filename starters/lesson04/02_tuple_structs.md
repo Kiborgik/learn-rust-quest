@@ -1,3 +1,6 @@
+---
+skill: Newtypes | A number in its own type can't be mixed up with others.
+---
 # Coins of the Realm
 
 > Gold and silver are both numbers. Last year a tired clerk paid 50 gold instead of 50 silver.

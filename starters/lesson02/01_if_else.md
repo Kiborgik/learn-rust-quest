@@ -1,3 +1,7 @@
+---
+skill: If as a value | `if` gives a value back. Both branches need the same type.
+golden: without mut
+---
 # Fork in the Tunnel
 
 > Outside the village you find a cave. The tunnel splits in two. You have to decide.

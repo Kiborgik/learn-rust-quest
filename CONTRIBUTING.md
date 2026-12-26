@@ -28,13 +28,32 @@ The game uses only the standard library. Please keep it that way.
 | `starters/` | all content: the map, the briefs with their solutions, the broken code |
 | `src/world/` | reads the content |
 | `src/files/` | makes the player's `exercises/` from it, updates, restores, backs up |
-| `src/check/` | builds and runs a quest, reads the result, works out a boss's HP |
-| `src/player/` | the save, XP, ranks, trophies, echoes |
+| `src/check/` | builds and runs a quest, reads the result, works out a boss's HP, gives the seals |
+| `src/drill/` | makes and judges the small questions between two quests |
+| `src/player/` | the save, XP, ranks, trophies, echoes, classes, gifts |
 | `src/game/` | the loop and the commands |
-| `src/view/` | everything the player sees |
-| `src/ui/` | colors, wrapping, Markdown in the terminal, animation |
+| `src/scene/` | the films: the run, the duel, the bosses, the reef |
+| `src/view/` | the pages |
+| `src/ui/` | skins, columns, the canvas, Markdown in the terminal, sound |
 
-Content is data. You can write a whole region without touching `src/`.
+Content is data. You can write a whole region without touching `src/`. The same is true for
+everything else that is text or a drawing. Each file explains itself at its top.
+
+| File in `starters/` | What is in it |
+|---|---|
+| `bestiary.md`, `films.md` | the monster of each compiler error, and the film that explains it |
+| `art.md`, `skins.md`, `tunes.md` | drawings, colors and sounds |
+| `words.md`, `voices.md`, `chronicle.md` | what the game, the crab and the story say |
+| `sky.md` | the figure of each region in the night sky |
+| `code.md` | the piece of `src/` that the game shows after each region |
+| `facts.md` | true stories for the chests. Read the source before you add one |
+| `classes.md`, `gremlin.md` | what makes a class, and which signs the gremlin swaps |
+| `seasons.md`, `secrets.md` | special days and secret words |
+| `editors.md` | how `o` opens a file |
+| `template.md` | the first version of an own quest |
+
+Everything in this repo is our own work. Please don't copy code, texts or drawings from
+other projects, not even if their license allows it.
 
 ## Write a quest
 
@@ -51,6 +70,7 @@ A brief looks like this:
 
 ````text
 ---
+skill: Doubling | A function gives back its last line.
 crates: rand
 ---
 # The Title
@@ -139,6 +159,8 @@ They stand between two `---` lines at the top of the brief.
 
 | Setting | Meaning |
 |---|---|
+| `skill: Name \| sentence` | what the quest teaches: a name and one sentence. Every quest needs it |
+| `golden: with .rev()` | the golden goal. `without .clone()` works, too. If you say nothing, it is "not longer than our solution" |
 | `open: src/forge.rs` | the file the player opens. Packages open `src/lib.rs` if you say nothing |
 | `uses: sky.rs tally.rs` | files from `starters/shared/` that go next to the code |
 | `crates: serde toml` | crates from `starters/crates.toml` |
@@ -189,6 +211,8 @@ a storm. If it is like the last boss, look for another idea.
 - Helpers that several quests need go to `starters/shared/`, once.
 - 2 to 4 hints. The last one is almost the answer.
 - A quiz has 3 to 6 options. They get shuffled, so no "all of the above".
+- If a quiz asks "What does this print?", the right answer is exactly what the code prints.
+  The slow test runs it. It also runs every example that has an `output` block below it.
 - Run rustfmt on your code. `rustfmt.toml` sets the width.
 
 ## Style
@@ -207,13 +231,21 @@ Two good guides:
 [Write for a global audience](https://developers.google.com/style/translation) and
 [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing).
 
+## A quest for a friend
+
+If you only want a quest of your own, type `make bakery` in the game. You get one file in
+`my-quests/`, with the broken code in a section `## Code`. `make bakery` checks it, and
+`play bakery` plays it. If it is good, send it to us: move the code into a `.rs` file next to
+the brief.
+
 ## Add a region
 
 1. Make `starters/lessonNN/` with the next free number. Never renumber a
    region. The number is part of saved games.
 2. Write its quests and a `README.md`, the cheat sheet.
 3. Add one row to `starters/world.md`, where the region belongs in the journey.
-   The order there is the order of the game.
+   The order there is the order of the game. Then add a figure to `starters/sky.md` and a
+   row to `starters/code.md`. A test says what is missing.
 4. Run the slow test for your region, see [Setup](#setup). If the compiler shows an
    error that has no card yet, the test names it. Add the card to
    `starters/bestiary.md`.
@@ -250,7 +282,9 @@ XP and ranks are in `src/player/rewards.rs`, trophies in `src/player/awards.rs`.
 | a win without a hint gives extra XP | pupils who asked for a hint before their first try learned less. This shows a link, not a cause | [Revisiting the Hint Button](https://www.cs.cmu.edu/afs/cs.cmu.edu/Web/People/bmclaren/pubs/AnEtAl-RevisitingTheHintButton-LAK2026.pdf) |
 | a hint costs nothing | a blog says that players of World of Warcraft hated a penalty, and liked the same rule as a bonus | [Framing and the rest system](https://www.psychologyofgames.com/2010/03/framing-and-world-of-warcrafts-rest-system/) |
 | you can see our solution after you win | Rustlings does this, so that people can compare their solution with a good one | [Rustlings changelog](https://github.com/rust-lang/rustlings/blob/main/CHANGELOG.md) |
-| fireworks only for a win | feedback tied to success motivated players more, louder feedback motivated them less | [How does juicy game feedback motivate?](https://spiral.imperial.ac.uk/entities/publication/253c32f5-d124-4a23-88b5-9aaaf114608d) |
+| fireworks only for a win, and every other film explains something | feedback tied to success motivated players more, louder feedback motivated them less | [How does juicy game feedback motivate?](https://spiral.imperial.ac.uk/entities/publication/253c32f5-d124-4a23-88b5-9aaaf114608d) |
+| you put mixed lines into the right order | students who ordered the lines of a proof learned as much as others who wrote it from scratch, in far less time | [Proof Blocks](https://arxiv.org/abs/2211.09609) |
+| a campfire after a long fight | in many experiments it helped to put a problem aside for a while | [Does incubation enhance problem solving?](https://eprints.lancs.ac.uk/id/eprint/56211) |
 | story, XP and trophies | game elements have a small, positive effect on learning | [meta-analysis](https://link.springer.com/article/10.1007/s10648-019-09498-w) |
 | one win a day keeps the streak | more people came back when Duolingo made one lesson a day enough | [Improving the streak](https://blog.duolingo.com/improving-the-streak) |
 | up to 2 torches save a streak | with two streak freezes, slightly more people learned each day | [The streak and habits](https://blog.duolingo.com/how-duolingo-streak-builds-habit/) |

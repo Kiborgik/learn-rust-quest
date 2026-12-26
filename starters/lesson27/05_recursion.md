@@ -1,3 +1,6 @@
+---
+skill: Recursive macros | A macro that calls itself needs a rule for the end.
+---
 # Echoes
 
 > A macro can call itself. Each time it gets a shorter list, until the list is empty.

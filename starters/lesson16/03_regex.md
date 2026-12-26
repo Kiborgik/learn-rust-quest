@@ -1,4 +1,5 @@
 ---
+skill: Regex | A pattern like `\d+` describes what a text looks like.
 crates: regex
 ---
 # Find It with a Pattern

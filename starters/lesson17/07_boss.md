@@ -1,4 +1,5 @@
 ---
+skill: Testable tools | Keep files in `main`, and you can test everything else.
 open: src/main.rs
 fight: score 17 coins
 crates: anyhow clap itertools serde serde_json

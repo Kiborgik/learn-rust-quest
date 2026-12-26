@@ -1,5 +1,7 @@
 ---
+skill: Collecting less | Each `collect` in the middle builds a list for nothing.
 uses: scales.rs tally.rs
+golden: with .any
 ---
 # Collect Less
 

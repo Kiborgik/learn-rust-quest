@@ -1,3 +1,6 @@
+---
+skill: Sliding window | Move the window: add the new item and subtract the old one.
+---
 # The Sliding Window
 
 > "Which 30 days in a row were my best?" asks the merchant. You add up the days 1 to 30, then 2 to 31, then 3 to 32. This takes all day.

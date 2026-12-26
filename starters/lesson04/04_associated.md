@@ -1,4 +1,5 @@
 ---
+skill: Associated functions | A function without `self` belongs to the type: `Guild::new`.
 must: Self::new
 ---
 # A Guild of Your Own

@@ -1,3 +1,7 @@
+---
+skill: dbg! | `dbg!` prints a value with its line and gives it back.
+golden: without for
+---
 # Look Inside with dbg!
 
 > The program says that the average level of the party is 7. But Lumi alone has level 30. Somewhere a number gets lost.

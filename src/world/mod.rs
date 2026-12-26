@@ -1,22 +1,82 @@
+mod art;
 mod blocks;
 mod brief;
 mod fight;
 mod load;
+mod sheet;
 #[cfg(test)]
 mod tests;
 
+pub use art::{Art, Drawing, Face, Land, width};
 pub use blocks::{Block, blocks};
-pub use brief::{Brief, Settings, without_spoilers};
+pub use brief::{Brief, Goal, Settings, without_spoilers};
 pub use fight::{Fight, FightKind};
-pub use load::without_number;
+pub use load::{OWN_FOLDER, own_world, without_number};
+pub use sheet::hex;
 
+use crate::date::Date;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
+
+pub const STAGE: &str = "stage_";
+const STRANGER: &str = "other";
+const UNREADABLE: &str = "syntax";
 
 pub struct World {
     pub acts: Vec<Act>,
     pub crates: BTreeMap<String, String>,
     pub beasts: Vec<Beast>,
+    pub signs: Vec<(String, String)>,
+    pub words: BTreeMap<String, Vec<String>>,
+    pub films: BTreeMap<String, Vec<String>>,
+    pub tunes: BTreeMap<String, String>,
+    pub editors: Vec<(String, String)>,
+    pub facts: Vec<(String, String)>,
+    pub tricks: Vec<Trick>,
+    pub figures: BTreeMap<String, (String, Drawing)>,
+    pub voices: BTreeMap<String, Vec<String>>,
+    pub chronicle: BTreeMap<String, Vec<String>>,
+    pub points: BTreeMap<String, [u32; 4]>,
+    pub classes: Vec<Class>,
+    pub seasons: Vec<Season>,
+    pub secrets: Vec<Secret>,
+    pub samples: BTreeMap<String, Sample>,
+    pub art: Art,
+}
+
+pub struct Sample {
+    pub file: String,
+    pub items: Vec<String>,
+    pub about: String,
+    pub change: Option<(String, String)>,
+    pub then: String,
+}
+
+pub struct Trick {
+    pub from: String,
+    pub to: String,
+    pub about: String,
+}
+
+pub struct Season {
+    pub from: (u32, u32),
+    pub to: (u32, u32),
+    pub name: String,
+    pub falls: String,
+    pub hat: String,
+    pub words: String,
+}
+
+pub struct Secret {
+    pub word: String,
+    pub answer: String,
+    pub trophy: String,
+}
+
+pub struct Class {
+    pub stats: [String; 2],
+    pub name: String,
+    pub about: String,
 }
 
 pub struct Act {
@@ -30,6 +90,7 @@ pub struct Region {
     pub name: String,
     pub topic: String,
     pub trophy: Trophy,
+    pub land: String,
     pub quests: Vec<Quest>,
 }
 
@@ -55,6 +116,7 @@ pub struct Beast {
     pub name: String,
     pub meaning: String,
     pub remedy: String,
+    pub face: Face,
 }
 
 pub enum Spot<'a> {
@@ -71,7 +133,31 @@ pub fn open() -> Result<&'static World, String> {
     Ok(WORLD.get().expect("the world was just set"))
 }
 
+#[cfg(test)]
+pub fn part(keep: impl Fn(&Quest) -> bool) -> &'static World {
+    let mut world = World::load(&crate::files::starters()).unwrap();
+    for act in &mut world.acts {
+        act.regions.iter_mut().for_each(|region| region.quests.retain(&keep));
+        act.regions.retain(|region| !region.quests.is_empty());
+    }
+    world.acts.retain(|act| !act.regions.is_empty());
+    Box::leak(Box::new(world))
+}
+
+#[cfg(test)]
+pub fn small() -> &'static World {
+    part(|quest| [1, 35].contains(&quest.region))
+}
+
 impl World {
+    pub fn season(&self, date: Date) -> Option<&Season> {
+        let today = (date.month, date.day);
+        self.seasons.iter().find(|season| match season.from <= season.to {
+            true => (season.from..=season.to).contains(&today),
+            false => today >= season.from || today <= season.to,
+        })
+    }
+
     pub fn regions(&self) -> impl Iterator<Item = &Region> {
         self.acts.iter().flat_map(|a| &a.regions)
     }
@@ -104,16 +190,29 @@ impl World {
         self.quests().find(|q| q.id != id && without_number(&q.id) == Some(name))
     }
 
-    pub fn region_after(&self, region: &Region) -> Option<&Region> {
-        self.regions().skip_while(|r| r.number != region.number).nth(1)
-    }
-
     pub fn is_hidden(&self, region: &Region) -> bool {
         self.regions().skip_while(|r| r.number != region.number).any(|r| r.number < region.number)
     }
 
     pub fn beast(&self, code: &str) -> Option<&Beast> {
         self.beasts.iter().find(|b| b.code == code)
+    }
+
+    pub fn monster(&self, code: &str) -> &Beast {
+        self.beast(code).or_else(|| self.beast(STRANGER)).expect("the bestiary has a card for strangers")
+    }
+
+    pub fn words(&self, kind: &str) -> &[String] {
+        self.words.get(kind).map_or(&[], Vec::as_slice)
+    }
+
+    pub fn say(&self, kind: &str, turn: usize) -> &str {
+        let lines = self.words(kind);
+        lines.get(turn % lines.len().max(1)).map_or("", String::as_str)
+    }
+
+    pub fn code_for(&self, message: &str) -> &str {
+        self.signs.iter().find(|(words, _)| message.contains(words)).map_or(UNREADABLE, |(_, code)| code)
     }
 
     pub fn find(&self, text: &str) -> Option<Spot<'_>> {
@@ -146,8 +245,16 @@ impl Region {
 }
 
 impl Quest {
+    pub fn crate_name(&self) -> &str {
+        self.brief.settings.package.as_ref().unwrap_or(&self.id)
+    }
+
     pub fn stage_names(&self) -> impl DoubleEndedIterator<Item = String> {
-        (1..=self.brief.settings.stage.unwrap_or(0)).map(|stage| format!("stage_{stage}"))
+        (1..=self.brief.settings.stage.unwrap_or(0)).map(|stage| format!("{STAGE}{stage}"))
+    }
+
+    pub fn is_own(&self) -> bool {
+        self.region == load::OWN_REGION
     }
 
     pub fn is_staged(&self) -> bool {

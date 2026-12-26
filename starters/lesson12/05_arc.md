@@ -1,4 +1,5 @@
 ---
+skill: Arc | An `Arc` lets several threads own the same value.
 must: spawn
 ---
 # Shared Honey

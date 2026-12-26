@@ -1,4 +1,5 @@
 ---
+skill: Enums in JSON | `tag` decides how an enum looks in the file.
 crates: serde serde_json
 ---
 # Enums in JSON

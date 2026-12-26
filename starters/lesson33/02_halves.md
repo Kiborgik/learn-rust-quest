@@ -1,4 +1,5 @@
 ---
+skill: Binary search | In a sorted list, every look removes half of the rest.
 uses: runes.rs tally.rs
 ban: binary_search, partition_point
 ---

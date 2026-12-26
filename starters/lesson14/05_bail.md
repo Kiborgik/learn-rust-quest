@@ -1,4 +1,5 @@
 ---
+skill: bail! and ensure! | `bail!` returns an error at once, `ensure!` if a test fails.
 crates: anyhow
 ---
 # Turn Back!

@@ -1,4 +1,5 @@
 ---
+skill: Trait objects | A `Box<dyn Trait>` lets one list hold different types.
 uses: creatures.rs
 ---
 # All Kinds of Guests

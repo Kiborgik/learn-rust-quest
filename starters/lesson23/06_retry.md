@@ -1,4 +1,5 @@
 ---
+skill: Timeouts and retries | Wait longer after every try, and repeat only safe requests.
 crates: reqwest tokio
 uses: mock.rs
 ---

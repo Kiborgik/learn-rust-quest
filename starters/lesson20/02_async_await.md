@@ -1,4 +1,5 @@
 ---
+skill: async and await | An `async fn` does nothing until you `.await` it.
 uses: clockwork.rs
 ---
 # async and await

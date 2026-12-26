@@ -1,4 +1,5 @@
 ---
+skill: Table tests | With `rstest`, each case is a line of its own.
 test crates: rstest
 ---
 # Trial by Table

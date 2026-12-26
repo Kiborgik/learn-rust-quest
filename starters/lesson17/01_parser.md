@@ -1,4 +1,5 @@
 ---
+skill: clap | With `clap`, a struct describes the command line.
 open: src/main.rs
 crates: clap
 ---

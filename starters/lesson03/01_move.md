@@ -1,4 +1,5 @@
 ---
+skill: Ownership | Every value has one owner. `let b = a;` moves it.
 ban: .clone()
 ---
 # Hand-Me-Down Sword

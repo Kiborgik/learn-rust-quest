@@ -1,4 +1,5 @@
 ---
+skill: Callbacks for C | `extern "C" fn` is a function that C can call.
 must: qsort
 ---
 # C Calls You Back

@@ -1,4 +1,5 @@
 ---
+skill: Calling C | A C text ends with a 0 byte. `CString` adds it.
 must: abs, strlen
 ---
 # Calling C

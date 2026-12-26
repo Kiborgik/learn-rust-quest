@@ -1,3 +1,6 @@
+---
+skill: Two lifetimes | Give the lifetime only to the input that the result comes from.
+---
 # Two Lifetimes
 
 > You have a piece of paper with one word on it. With it you find a page in a book. Then you throw the paper away. The page is still there.

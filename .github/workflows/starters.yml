@@ -14,6 +14,7 @@ on:
       - "src/world/**"
       - "src/ansi.rs"
       - "src/lex.rs"
+      - "src/parallel.rs"
       - "Cargo.toml"
       - ".github/workflows/starters.yml"
   pull_request:
@@ -30,10 +31,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # No debug info for the quests: they build faster, and the cache is smaller.
-  CARGO_PROFILE_DEV_DEBUG: "0"
-
 jobs:
   starters:
     strategy:
@@ -46,12 +43,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-      # Only the quests use crates, and the test builds them in this workspace.
+      # Only the quests use crates, and the tests build them in these workspaces.
       # Without `workspaces`, the action empties all of target/ before it saves.
       # Its log says once that the folder is missing. That is fine.
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: target/test-home/exercises
+          workspaces: |
+            target/test-home/packages/exercises
+            target/test-home/guildboard/exercises
+            target/test-home/every_example_in_a_text_works/exercises
           key: ${{ hashFiles('starters/crates.toml') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test -- --ignored

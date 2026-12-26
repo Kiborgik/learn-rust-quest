@@ -1,5 +1,7 @@
 ---
+skill: Cache lines | Read memory in order: neighbors come from the cache.
 uses: shelf.rs
+golden: with .max_by_key
 ---
 # Read in the Right Order
 

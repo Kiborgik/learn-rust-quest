@@ -1,4 +1,5 @@
 ---
+skill: Seeds | The same seed gives the same level again.
 package: dungeon
 stage: 6
 open: src/dig.rs

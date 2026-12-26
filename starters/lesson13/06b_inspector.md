@@ -1,4 +1,5 @@
 ---
+skill: Warnings | Behind a warning there is often a bug.
 ban: allow(
 ---
 # The Inspector

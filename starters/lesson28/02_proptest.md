@@ -1,4 +1,5 @@
 ---
+skill: Property tests | `proptest` checks a rule with hundreds of random values.
 test crates: proptest
 ---
 # Trial by Chaos

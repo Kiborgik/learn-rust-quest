@@ -1,4 +1,5 @@
 ---
+skill: Blanket impls | One `impl` can fit every type that has a certain trait.
 uses: gold.rs
 ---
 # A Blanket for Everyone

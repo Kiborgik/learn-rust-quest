@@ -1,4 +1,5 @@
 ---
+skill: Code against a trait | A fight that knows only the trait works with every bot.
 fight: score 300 wards
 uses: archmage.rs
 ---

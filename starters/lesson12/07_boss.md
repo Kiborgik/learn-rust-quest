@@ -1,4 +1,5 @@
 ---
+skill: Deadlocks | Hold a lock for as short a time as possible.
 fight: phases 3 stings
 ---
 # The Hive Queen

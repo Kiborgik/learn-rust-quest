@@ -1,4 +1,5 @@
 ---
+skill: The game loop | Show the state, take a command, change the state, repeat.
 package: dungeon
 stage: 8
 open: src/play.rs

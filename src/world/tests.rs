@@ -1,4 +1,5 @@
 use super::{Block, Quest, World, open, without_number};
+use crate::date::Date;
 use crate::lex::{self, Kind};
 use crate::player::RANKS;
 use crate::{check, files};
@@ -32,6 +33,49 @@ fn new_code(quest: &Quest) -> String {
         }
     }
     code
+}
+
+#[test]
+fn every_quest_has_its_star() {
+    let world = world();
+    for region in world.regions() {
+        let (name, drawing) =
+            world.figures.get(&region.folder).unwrap_or_else(|| panic!("{} has no figure", region.name));
+        let mut stars: Vec<char> = drawing.iter().flat_map(|row| row.chars()).filter(char::is_ascii_digit).collect();
+        stars.sort_by_key(|star| (star.to_digit(10).unwrap() + 9) % 10);
+        let wanted: Vec<char> = "1234567890".chars().take(region.quests.len()).collect();
+        assert_eq!(stars, wanted, "{name}");
+        assert!(drawing.len() <= 6 && super::width(drawing) <= 17, "{name} is too big");
+    }
+}
+
+#[test]
+fn every_region_shows_code_of_the_game() {
+    let world = world();
+    for region in world.regions() {
+        let sample = world.samples.get(&region.folder).unwrap_or_else(|| panic!("{} shows no code", region.name));
+        let source = fs::read_to_string(files::repo().join(&sample.file)).unwrap().replace("\r\n", "\n");
+        let found: Option<Vec<&str>> = sample.items.iter().map(|item| lex::find(&source, item)).collect();
+        let code =
+            found.unwrap_or_else(|| panic!("{}: {:?} is not in {}", region.name, sample.items, sample.file)).concat();
+        assert!(code.lines().count() <= 32, "{}: {:?} is too long", region.name, sample.items);
+        if let Some((new, old)) = &sample.change {
+            assert_eq!((code.matches(old).count(), code.contains(new)), (1, false), "{}: {old}", region.name);
+        }
+    }
+}
+
+#[test]
+fn every_season_has_a_real_hat() {
+    let world = world();
+    for season in &world.seasons {
+        assert!(!world.art.hat(&season.hat).is_empty() && !season.falls.is_empty(), "{}", season.name);
+    }
+    let name = |month, day| world.season(Date { year: 2027, month, day }).map(|season| season.name.as_str());
+    assert_eq!(
+        [name(12, 30), name(1, 1), name(1, 3), name(7, 7)],
+        [Some("Winter"), Some("New Year"), Some("Winter"), None]
+    );
 }
 
 #[test]
@@ -136,6 +180,29 @@ fn a_solution_only_uses_what_a_page_has_shown() {
         }
     }
     assert!(surprises.is_empty(), "our solutions use what no page has shown: {surprises:#?}");
+}
+
+#[test]
+fn every_solution_shows_whole_items() {
+    for quest in world().quests() {
+        let files = files::solution(world(), quest).unwrap_or_else(|problem| panic!("{}: {problem}", quest.id));
+        let is_new = |file: &files::Solved| {
+            let shipped = lex::items(&file.shipped);
+            lex::items(&file.solved).iter().any(|item| !shipped.contains(item))
+        };
+        let code = files.iter().filter(|file| file.path.ends_with(".rs")).collect::<Vec<_>>();
+        assert!(!files.is_empty() && code.iter().all(|file| is_new(file)), "{} shows no change", quest.id);
+    }
+}
+
+#[test]
+fn every_quest_gives_a_skill() {
+    no_twins(world().quests().map(|quest| quest.brief.settings.skill.name.to_lowercase()));
+    for quest in world().quests() {
+        let skill = &quest.brief.settings.skill;
+        let is_short = (2..=28).contains(&skill.name.len()) && (20..=90).contains(&skill.sentence.len());
+        assert!(is_short, "{}: {} | {}", quest.id, skill.name, skill.sentence);
+    }
 }
 
 #[test]

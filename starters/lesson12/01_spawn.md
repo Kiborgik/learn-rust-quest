@@ -1,4 +1,5 @@
 ---
+skill: Threads | `spawn` starts a thread, and `join` waits for its result.
 must: spawn
 ---
 # The First Bee

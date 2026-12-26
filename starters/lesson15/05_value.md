@@ -1,4 +1,5 @@
 ---
+skill: Any JSON | `Value` holds JSON when you don't know its form.
 crates: serde_json
 ---
 # Shapeless Data

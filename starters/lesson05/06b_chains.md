@@ -1,4 +1,5 @@
 ---
+skill: Let chains | `&&` joins patterns and conditions in one `if`.
 must: && let or if let (
 ---
 # The Narrow Path

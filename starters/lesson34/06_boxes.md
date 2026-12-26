@@ -1,3 +1,6 @@
+---
+skill: Small enums | A `Box` keeps one big variant from making all others big.
+---
 # Small Boxes
 
 > Every monster travels in a wagon for dragons, also the small slimes. So there are a thousand huge wagons, and nearly all of them are empty.

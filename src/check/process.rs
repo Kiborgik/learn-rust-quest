@@ -1,5 +1,6 @@
 use std::io::{self, Read};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -11,7 +12,7 @@ pub struct Finished {
     pub stderr: String,
 }
 
-pub fn run(command: &mut Command, limit: Duration) -> io::Result<Option<Finished>> {
+pub fn run(command: &mut Command, limit: Duration, stopped: &AtomicBool) -> io::Result<Option<Finished>> {
     let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
     let stdout = child.stdout.take().map(drain);
     let stderr = child.stderr.take().map(drain);
@@ -20,7 +21,7 @@ pub fn run(command: &mut Command, limit: Duration) -> io::Result<Option<Finished
         if let Some(status) = child.try_wait()? {
             break status;
         }
-        if start.elapsed() > limit {
+        if start.elapsed() > limit || stopped.load(Ordering::Relaxed) {
             stop(&mut child);
             return Ok(None);
         }

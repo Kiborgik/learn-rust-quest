@@ -1,4 +1,5 @@
 ---
+skill: Old save files | `default` and `alias` let new code read old files.
 crates: serde serde_json toml
 fight: phases 3 ages
 ---

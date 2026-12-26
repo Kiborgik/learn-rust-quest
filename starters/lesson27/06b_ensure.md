@@ -1,3 +1,6 @@
+---
+skill: Return in a macro | A `return` in a macro leaves your function.
+---
 # The Spell That Says No
 
 > A function can only end itself. A macro can end the function that **you** are in.

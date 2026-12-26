@@ -1,4 +1,5 @@
 ---
+skill: Writing tests | A test is a function that panics if something is wrong.
 uses: mimics.rs
 ---
 # Your First Test

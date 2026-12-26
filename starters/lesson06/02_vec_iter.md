@@ -1,3 +1,6 @@
+---
+skill: Three ways to loop | `&v` reads the items, `&mut v` changes them, `v` takes them.
+---
 # Inventory Check
 
 > A helper counts and repairs your things. But he makes mistakes: he should borrow here, and take something there.

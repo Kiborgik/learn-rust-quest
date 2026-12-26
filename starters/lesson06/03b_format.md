@@ -1,3 +1,6 @@
+---
+skill: Formatting | After the `:` in `{}` you choose width, side and digits.
+---
 # The Price Board
 
 > Every shop needs a price list. The columns have to be straight, so that people can read it.

@@ -1,6 +1,8 @@
 ---
+skill: Safe big changes | Change the type first. The compiler finds every other place.
 fight: errors heads
 ban: _ =>
+golden: with while let
 ---
 # The Hydra of Variants
 

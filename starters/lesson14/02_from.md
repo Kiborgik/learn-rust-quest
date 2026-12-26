@@ -1,4 +1,5 @@
 ---
+skill: From in one word | `#[from]` lets `?` convert the error and keeps its cause.
 crates: thiserror
 ---
 # The Automatic Conversion

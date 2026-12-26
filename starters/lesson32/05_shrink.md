@@ -1,3 +1,6 @@
+---
+skill: Shrinking a bug | Make the input smaller until only the bug is left.
+---
 # Make It Smaller
 
 > A customer sends you a text with 4,000 lines. "Your program crashes with this," he writes. Only one letter in it is the problem.

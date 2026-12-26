@@ -1,3 +1,7 @@
+---
+skill: Entry | `entry` finds a value or starts a new one, in one step.
+golden: with .entry
+---
 # Counting Coins
 
 > There is a big pile of coins on the table. How many are there of each kind?

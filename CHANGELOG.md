@@ -1,5 +1,72 @@
 # Changelog
 
+## 1.0.0
+
+Run `git pull` and `cargo run` to update. Your progress and your files stay.
+
+### New Features
+
+Every save:
+
+- A crab runs through your code and stops at the first error. The sky above it shows how
+  many problems are left.
+- A panic breaks the screen, an overflow rolls a counter over, a function that calls itself
+  forever builds a tower, and a loop without an end wakes a snake.
+- Compiler errors have a face now, and the common ones have a short film that shows what
+  went wrong in memory. Beat an error in three quests, and it is tame.
+- When you meet an error again, the game shows you how you fixed it last time.
+- Three better saves in a row light the frame, and your next win gives double XP.
+- `tries` plays your tries as a film, and `back 2` gets the files of try 2 again.
+- `o` opens your file in your editor, at the line of the error.
+- `sound` turns on 8-bit sound.
+
+When you win:
+
+- Every quest teaches a skill with a name. `book` shows all of them.
+- `rustfmt` and `clippy` give your code a seal or a tip, and every quest has a golden goal.
+- Sometimes you find a chest with a true story about Rust, and XP, a torch or a hat.
+- After each region you see a piece of the real code of this game, with a small change to
+  try. `code` shows it again.
+- The picture of a boss is its health bar. Before the fight you pack three skills into a
+  bag, and you can swear an oath for double XP. The error that you met most waits on the way.
+
+Between the quests:
+
+- Now and then something comes out of the bushes and asks you something about your old
+  quests: put lines into order, find the missing word, or find the one sign that a gremlin
+  changed in your own code.
+- An apprentice asks you to explain a skill. Your sentence stays on its card.
+- `dungeon` has five such rooms, once a day. `five` is for days with little time.
+- `again` is a race with your first tries, and `plus` starts a cleared region with empty
+  files. `challenge` gives you a code, so that a friend can race against you.
+- After a long fight, `rest` at the campfire. Your next win gives more XP.
+
+Your crab:
+
+- It grows with your XP and gets a class from what you do. `me` shows it, `name` and
+  `hat` change it, and `card` makes a picture for your GitHub page.
+- `sky` has a star for every skill, as bright as your memory. `reef` grows with every win.
+- The game writes your story into `.quest/chronicle.md`.
+- `make bakery` starts a quest of your own and checks it, and `play bakery` plays it.
+- Some days of the year are special, and some words have an answer.
+
+### Improvements
+
+- The whole game has a new look: two columns in a wide window, one in a narrow one, and a
+  map that comes out of the fog. The crab has a new drawing.
+- `skin` shows nine looks. Each one uses as many colors as its machine had.
+- `s` shows your code next to our solution.
+- Trophies have a page of their own, `trophies`, and your streak is on `me`.
+- When you have won every quest, the game goes on: with the dungeon, races and quests of
+  your own.
+- Long code breaks at good places in a narrow window.
+- Every output that a page shows is what the code really prints.
+
+### Other Changes
+
+- Drawings, films, colors, sounds and the voices of the crab are data in `starters/`. You can
+  add a monster, a hat or a skin without Rust code.
+
 ## 0.6.0
 
 Run `git pull` and `cargo run` to update. Your progress and your files stay.
