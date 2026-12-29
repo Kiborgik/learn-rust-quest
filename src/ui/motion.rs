@@ -5,6 +5,9 @@ use std::thread::sleep;
 use std::time::Duration;
 
 pub const BLINK: Duration = Duration::from_millis(40);
+pub const GLANCE: usize = 15;
+const PER_WORD: usize = 9;
+const LONGEST: usize = 75;
 const START: &str = "\x1b[?2026h\x1b[?25l";
 const END: &str = "\x1b[?25h\x1b[?2026l";
 
@@ -21,7 +24,7 @@ pub trait Film {
         String::new()
     }
 
-    fn is_outside(&self) -> bool {
+    fn is_outside(&self, _: usize) -> bool {
         false
     }
 }
@@ -42,6 +45,19 @@ impl Film for Blank {
 
 pub struct Sequence(pub Vec<Box<dyn Film>>);
 
+impl Sequence {
+    fn at(&self, frame: usize) -> Option<(&dyn Film, usize)> {
+        let mut left = frame;
+        for film in &self.0 {
+            if left < film.frames() {
+                return Some((&**film, left));
+            }
+            left -= film.frames();
+        }
+        None
+    }
+}
+
 impl Film for Sequence {
     fn size(&self) -> (usize, usize) {
         self.0.iter().map(|film| film.size()).fold((0, 0), |a, b| (a.0.max(b.0), a.1.max(b.1)))
@@ -55,17 +71,13 @@ impl Film for Sequence {
         self.0.last().map_or(String::new(), |film| film.in_words())
     }
 
-    fn is_outside(&self) -> bool {
-        self.0.iter().any(|film| film.is_outside())
+    fn is_outside(&self, frame: usize) -> bool {
+        self.at(frame).is_some_and(|(film, left)| film.is_outside(left))
     }
 
     fn draw(&self, frame: usize, canvas: &mut Canvas) {
-        let mut left = frame;
-        for film in &self.0 {
-            if left < film.frames() {
-                return film.draw(left, canvas);
-            }
-            left -= film.frames();
+        if let Some((film, left)) = self.at(frame) {
+            film.draw(left, canvas);
         }
     }
 }
@@ -85,8 +97,8 @@ impl Film for Still {
         self.0.in_words()
     }
 
-    fn is_outside(&self) -> bool {
-        self.0.is_outside()
+    fn is_outside(&self, _: usize) -> bool {
+        self.0.is_outside(self.0.frames() - 1)
     }
 
     fn draw(&self, _: usize, canvas: &mut Canvas) {
@@ -94,11 +106,45 @@ impl Film for Still {
     }
 }
 
+pub struct Held(pub Box<dyn Film>, pub usize);
+
+impl Held {
+    fn within(&self, frame: usize) -> usize {
+        frame.min(self.0.frames() - 1)
+    }
+}
+
+impl Film for Held {
+    fn size(&self) -> (usize, usize) {
+        self.0.size()
+    }
+
+    fn frames(&self) -> usize {
+        self.0.frames() + self.1
+    }
+
+    fn in_words(&self) -> String {
+        self.0.in_words()
+    }
+
+    fn is_outside(&self, frame: usize) -> bool {
+        self.0.is_outside(self.within(frame))
+    }
+
+    fn draw(&self, frame: usize, canvas: &mut Canvas) {
+        self.0.draw(self.within(frame), canvas);
+    }
+}
+
+pub fn reading(words: &str) -> usize {
+    (GLANCE + PER_WORD * words.split_whitespace().count()).min(LONGEST)
+}
+
 pub fn picture(film: &dyn Film, frame: usize) -> Vec<String> {
     let (width, height) = film.size();
     let mut canvas = Canvas::new(width, height);
     film.draw(frame, &mut canvas);
-    if film.is_outside() {
+    if film.is_outside(frame) {
         canvas.fall(weather(), frame);
     }
     canvas.lines()
@@ -106,6 +152,13 @@ pub fn picture(film: &dyn Film, frame: usize) -> Vec<String> {
 
 pub fn still(film: &dyn Film) -> Vec<String> {
     picture(film, film.frames().saturating_sub(1))
+}
+
+#[cfg(test)]
+pub fn stays(film: &dyn Film) -> Duration {
+    let last = still(film);
+    let same = (0..film.frames()).rev().take_while(|frame| picture(film, *frame) == last).count();
+    film.pause() * same as u32
 }
 
 pub fn play(film: &dyn Film, stage: Option<Stage>, stop: &dyn Fn() -> bool) {
@@ -184,5 +237,46 @@ mod tests {
         assert_eq!(asked.get(), 0);
         play(&Countdown, page(&[Shot::BIG], &|shot| stage(&Countdown, shot)), &stop);
         assert_eq!(asked.get(), 2);
+    }
+
+    struct Outside;
+
+    impl Film for Outside {
+        fn size(&self) -> (usize, usize) {
+            (1, 1)
+        }
+
+        fn frames(&self) -> usize {
+            2
+        }
+
+        fn is_outside(&self, _: usize) -> bool {
+            true
+        }
+
+        fn draw(&self, _: usize, _: &mut Canvas) {}
+    }
+
+    #[test]
+    fn a_held_film_keeps_its_last_picture() {
+        let film = Held(Box::new(Countdown), 3);
+        assert_eq!(film.frames(), 7);
+        assert!((3..7).all(|frame| picture(&film, frame) == still(&Countdown)));
+    }
+
+    #[test]
+    fn more_words_stay_longer_but_not_forever() {
+        let [sign, sentence, page] = [1, 7, 500].map(|words| BLINK * reading(&"word ".repeat(words)) as u32);
+        assert!(sign >= Duration::from_millis(600), "{sign:?}");
+        assert!(sentence >= Duration::from_millis(2_500), "{sentence:?}");
+        assert!(page <= Duration::from_secs(3), "{page:?}");
+    }
+
+    #[test]
+    fn it_only_snows_while_a_film_is_outside() {
+        let film = Sequence(vec![Box::new(Countdown), Box::new(Outside), Box::new(Countdown)]);
+        let outside: Vec<usize> = (0..film.frames()).filter(|frame| film.is_outside(*frame)).collect();
+        assert_eq!(outside, [4, 5]);
+        assert!(Held(Box::new(Outside), 3).is_outside(4));
     }
 }

@@ -6,7 +6,7 @@ use crate::files;
 use crate::history::{Race, Shot};
 use crate::parallel::in_parallel;
 use crate::player::{Chest, Gift, Save, today};
-use crate::ui::{capture, in_window, visible};
+use crate::ui::{Blank, Shot as View, capture, in_window, page, stage, stays, visible};
 use crate::world::{self, Quest, World};
 use std::collections::BTreeSet;
 use std::time::Duration;
@@ -173,6 +173,23 @@ fn a_fight_fits_into_every_window() {
         let fight = fight(world, &save, last(world), Some(State { report, hp: &hp }));
         vec![misfits(&format!("{:?}", report.verdict), &|| _ = fight.result(false))]
     });
+}
+
+#[test]
+fn the_last_blow_stays_until_it_is_seen() {
+    let world = world::open().unwrap();
+    let save = old_player(world);
+    let broken: Report = Verdict::WontBuild { output: LONG_ERROR.into() }.into();
+    let won = Report { rounds: vec![true; 3], ..Verdict::Passed { output: String::new() }.into() };
+    let [full, empty] = [3, 0].map(|left| Hp { left, total: 3, unit: "compiler error".into() });
+    let place = page(&[View::BIG], &|shot| stage(&Blank, shot)).unwrap();
+    for quest in [last(world), world.quests().find(|quest| quest.boss).unwrap()] {
+        let now = Some(State { report: &won, hp: &empty });
+        let before = Some(State { report: &broken, hp: &full });
+        let film = Fight { before, ..fight(world, &save, quest, now) }.finish(place).unwrap();
+        let time = stays(&*film);
+        assert!(time >= Duration::from_millis(500), "{} stays {time:?}", quest.id);
+    }
 }
 
 #[test]

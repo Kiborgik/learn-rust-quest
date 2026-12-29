@@ -135,10 +135,16 @@ pub fn open() -> Result<&'static World, String> {
 
 #[cfg(test)]
 pub fn part(keep: impl Fn(&Quest) -> bool) -> &'static World {
+    changed(keep, |_| ())
+}
+
+#[cfg(test)]
+pub fn changed(keep: impl Fn(&Quest) -> bool, change: impl Fn(&mut Quest)) -> &'static World {
     let mut world = World::load(&crate::files::starters()).unwrap();
     for act in &mut world.acts {
         act.regions.iter_mut().for_each(|region| region.quests.retain(&keep));
         act.regions.retain(|region| !region.quests.is_empty());
+        act.regions.iter_mut().flat_map(|region| &mut region.quests).for_each(&change);
     }
     world.acts.retain(|act| !act.regions.is_empty());
     Box::leak(Box::new(world))

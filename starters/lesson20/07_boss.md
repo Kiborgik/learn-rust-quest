@@ -29,7 +29,7 @@ fight: score 200 sand
              |_____________________|
 ```
 
-**You don't have much time.** The Oracle thinks about each question for a moment. If you ask one after the other, it takes too long.
+**You have 10 turns.** The Oracle thinks for one turn, then it answers. It can think about many questions in the same turn. If you ask only one question per turn, you need 20 turns. Every turn after the tenth costs you 10 HP.
 
 **You can't poll too often.** For 20 questions, 40 polls are enough. Every poll more costs you one HP.
 
@@ -45,7 +45,6 @@ The answers come back in the order of the questions.
 
 ```checks
 use oracle::Oracle;
-use std::time::Instant;
 
 answers_in_order
     ask_all(Oracle::default().questions(4)) == [0, 7, 14, 21]
@@ -55,13 +54,11 @@ nothing_to_ask
 
 the_fight
     let oracle = Oracle::default();
-    let start = Instant::now();
     ask_all(oracle.questions(20));
-    let took = start.elapsed().as_millis() as u32;
-    let looks = oracle.looks();
-    println!("It took {took} ms. You have 300.");
+    let (turns, looks) = (oracle.turns(), oracle.looks());
+    println!("Turns: {turns}. You have 10.");
     println!("You polled {looks} times. 40 polls are enough.");
-    HP: took.saturating_sub(300).min(100) + looks.saturating_sub(40).min(100)
+    HP: (10 * turns.saturating_sub(10)).min(100) + looks.saturating_sub(40).min(100)
 ```
 
 ## Hints

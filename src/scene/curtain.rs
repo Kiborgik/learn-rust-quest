@@ -16,7 +16,7 @@ impl Film for Curtain {
         (self.room, self.art.len() + 2)
     }
 
-    fn is_outside(&self) -> bool {
+    fn is_outside(&self, _: usize) -> bool {
         true
     }
 

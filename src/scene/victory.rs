@@ -1,3 +1,4 @@
+use super::duel::LUNGE;
 use super::ease;
 use crate::dice;
 use crate::ui::{Canvas, Film, Role, Size, visible};
@@ -5,10 +6,9 @@ use crate::world::{Drawing, width};
 
 const SKY: usize = 7;
 const JUMP: [i32; 8] = [0, 1, 1, 0, 0, 1, 1, 0];
-const LUNGE: [i32; 5] = [1, 4, 8, 5, 2];
-const FLASH: std::ops::Range<usize> = 2..4;
-const POOF: std::ops::Range<usize> = 4..8;
-const PARTY: usize = 8;
+const FLASH: std::ops::Range<usize> = 2..6;
+const POOF: std::ops::Range<usize> = 6..14;
+const PARTY: usize = 14;
 const LETTERS: usize = 2;
 const CONFETTI: usize = 22;
 const COLORS: [Role; 4] = [Role::Gold, Role::You, Role::Link, Role::Good];
@@ -105,6 +105,7 @@ mod tests {
     use super::*;
     use crate::ansi::strip;
     use crate::ui::{picture, still};
+    use std::time::Duration;
 
     #[test]
     fn a_win_ends_with_the_whole_banner_and_all_xp() {
@@ -120,6 +121,8 @@ mod tests {
         let seen = |lines: Vec<String>| lines.iter().map(|line| strip(line) + "\n").collect::<String>();
         let (first, last) = (seen(picture(&film, 0)), seen(still(&film)));
         assert!(first.contains("monster") && !last.contains("monster"));
+        let count = (0..film.frames()).filter(|frame| seen(picture(&film, *frame)).contains("monster")).count();
+        assert!(film.pause() * count as u32 >= Duration::from_millis(200), "{count} frames");
         assert!(["(crab)", "WELL DONE", "110 XP"].iter().all(|word| last.contains(word)), "{last}");
     }
 

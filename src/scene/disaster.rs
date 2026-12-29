@@ -8,8 +8,12 @@ const SHAKES: [i32; 6] = [2, -2, 2, -1, 1, 0];
 const CRACKS: std::ops::Range<usize> = 1..9;
 const BREAKS: usize = 8;
 const ARMS: usize = 7;
-const TICKS: usize = 14;
+const PER_NUMBER: usize = 8;
+const TICKS: usize = 4 * PER_NUMBER;
+const ROLLS: usize = TICKS + 6;
+const TOO_BIG: &str = "The number doesn't fit into its type.";
 const FLOORS: usize = 22;
+const AGAIN: &str = "It calls itself again and again.";
 
 pub struct Crash {
     pub page: Drawing,
@@ -52,6 +56,10 @@ impl Film for Crash {
         if self.is_short { CRACKS.end + 1 } else { BREAKS + self.letters().frames() + 8 }
     }
 
+    fn in_words(&self) -> String {
+        self.words.clone()
+    }
+
     fn draw(&self, frame: usize, canvas: &mut Canvas) {
         let falls = if self.is_short { 0 } else { frame.saturating_sub(BREAKS) };
         self.letters().draw(falls, canvas, Role::Soft, Role::Line);
@@ -78,34 +86,32 @@ impl Film for RollOver {
     }
 
     fn frames(&self) -> usize {
-        TICKS + 14
+        ROLLS + SHAKES.len() + 1
+    }
+
+    fn in_words(&self) -> String {
+        TOO_BIG.to_string()
     }
 
     fn draw(&self, frame: usize, canvas: &mut Canvas) {
-        let left = TICKS.saturating_sub(frame);
-        let number = if self.is_below_zero { left.min(3) } else { 255 - left.min(9) };
-        let has_rolled = frame >= TICKS + 3;
-        let shown = match (has_rolled, self.is_below_zero) {
-            (true, true) => 255,
-            (true, false) => 0,
-            _ => number,
-        };
+        let has_rolled = frame >= ROLLS;
+        let left = 3_usize.saturating_sub(frame / PER_NUMBER);
+        let shown = if has_rolled != self.is_below_zero { left } else { 255 - left };
         let x = self.room as i32 / 2 - 8;
         let role = if has_rolled { Role::Bad } else { Role::Gold };
         canvas.write(x, 1, ".---. .---. .---.", Role::Line);
         canvas.write(x, 3, "'---' '---' '---'", Role::Line);
-        let spins = (TICKS..TICKS + 3).contains(&frame);
+        let spins = (TICKS..ROLLS).contains(&frame);
         for (i, digit) in format!("{shown:03}").chars().enumerate() {
-            let digit = if spins { ['|', '/', '-'][frame % 3] } else { digit };
+            let digit = if spins { ['|', '/', '-'][frame / 2 % 3] } else { digit };
             canvas.write(x + 6 * i as i32, 2, "|   |", Role::Line);
             canvas.shout(x + 6 * i as i32 + 2, 2, &digit.to_string(), role);
         }
         let step = if self.is_below_zero { "- 1" } else { "+ 1" };
         canvas.shout(x + 20, 2, step, Role::You);
         if has_rolled {
-            canvas.shake(SHAKES.get(frame - TICKS - 3).copied().unwrap_or(0));
-            let words = "The number doesn't fit into its type.";
-            canvas.write((self.room.saturating_sub(words.len()) / 2) as i32, 5, words, Role::Text);
+            canvas.shake(SHAKES.get(frame - ROLLS).copied().unwrap_or(0));
+            canvas.write((self.room.saturating_sub(TOO_BIG.len()) / 2) as i32, 5, TOO_BIG, Role::Text);
         }
     }
 }
@@ -125,6 +131,10 @@ impl Film for Tower {
         FLOORS + 16
     }
 
+    fn in_words(&self) -> String {
+        AGAIN.to_string()
+    }
+
     fn draw(&self, frame: usize, canvas: &mut Canvas) {
         let floors = frame.min(FLOORS);
         let tilt = ease(frame.saturating_sub(FLOORS), 14);
@@ -138,8 +148,7 @@ impl Film for Tower {
             canvas.write(x + sway + (height % 2) as i32, y.min(self.rows as i32 - 1), &floor, role);
         }
         if frame > FLOORS + 6 {
-            let words = "It calls itself again and again.";
-            canvas.shout((self.room.saturating_sub(words.len()) / 2) as i32, 1, words, Role::Bad);
+            canvas.shout((self.room.saturating_sub(AGAIN.len()) / 2) as i32, 1, AGAIN, Role::Bad);
         }
     }
 }
@@ -149,6 +158,7 @@ mod tests {
     use super::*;
     use crate::ansi::strip;
     use crate::ui::{picture, still};
+    use std::time::Duration;
 
     fn seen(lines: Vec<String>) -> String {
         lines.iter().map(|line| strip(line) + "\n").collect()
@@ -172,6 +182,24 @@ mod tests {
             strip(&digits(still(&film(is_below_zero)))).chars().filter(char::is_ascii_digit).take(3).collect()
         };
         assert_eq!((last(false).as_str(), last(true).as_str()), ("000", "255"));
+    }
+
+    #[test]
+    fn every_number_of_the_counter_can_be_read() {
+        for (is_below_zero, edge, rolled) in [(true, "000", "255"), (false, "255", "000")] {
+            let film = RollOver { is_below_zero, room: 48, rows: 9 };
+            let digits = |frame: usize| -> String {
+                strip(&picture(&film, frame)[2]).chars().filter(char::is_ascii_digit).take(3).collect()
+            };
+            let shown: Vec<String> = (0..film.frames()).map(digits).collect();
+            let numbers: Vec<&[String]> = shown.chunk_by(|a, b| a == b).filter(|same| same[0].len() == 3).collect();
+            assert!(numbers.len() > 3, "{shown:?}");
+            assert_eq!([&numbers[numbers.len() - 2][0], &numbers[numbers.len() - 1][0]], [edge, rolled]);
+            for number in numbers {
+                let time = film.pause() * number.len() as u32;
+                assert!(time >= Duration::from_millis(200), "{} stays {time:?}", number[0]);
+            }
+        }
     }
 
     #[test]

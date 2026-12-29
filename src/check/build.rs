@@ -43,8 +43,9 @@ pub fn build_all(quests: &[&Quest]) -> Vec<Outcome> {
     let mut groups: BTreeMap<(&str, bool), Vec<&Quest>> = BTreeMap::new();
     for quest in quests {
         let project = match quest.package {
-            Some(_) if !quest.is_staged() => "",
-            _ => quest.crate_name(),
+            Some(_) if quest.is_staged() => STAGE,
+            Some(_) => "",
+            None => quest.crate_name(),
         };
         groups.entry((project, has_tests(quest))).or_default().push(quest);
     }

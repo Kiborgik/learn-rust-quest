@@ -4,13 +4,14 @@ use crate::world::{Drawing, width};
 
 const WIDEST: usize = 48;
 const SPRITE_ROWS: usize = 6;
-const LUNGE: [i32; 5] = [1, 4, 8, 5, 2];
+pub const LUNGE: [i32; 7] = [1, 4, 8, 8, 8, 5, 2];
 const SHAKE: [i32; 5] = [2, -2, 1, -1, 0];
 const IMPACT: usize = 2;
-const FLASH: usize = 2;
-const DRAIN: usize = 9;
-const WALK: usize = 8;
-const PER_ROUND: usize = 2;
+const FLASH: usize = 4;
+const POOF: usize = 8;
+const DRAIN: usize = 14;
+const WALK: usize = 12;
+const BATTLE: usize = 60;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Meter {
@@ -48,6 +49,10 @@ pub struct Duel {
     friend: String,
     width: usize,
     size: Size,
+}
+
+fn pace(rounds: &[bool]) -> usize {
+    (BATTLE / rounds.len().max(1)).clamp(5, 8)
 }
 
 impl Meter {
@@ -104,11 +109,15 @@ impl Duel {
             Blow::Hit | Blow::Beaten { .. } => (step, 0),
             Blow::Blocked => (step / 2, 0),
             Blow::Ouch => (0, -step),
-            Blow::Battle(rounds) => match rounds.get(frame / PER_ROUND) {
-                Some(true) if frame.is_multiple_of(PER_ROUND) => (7, 1),
-                Some(false) if frame.is_multiple_of(PER_ROUND) => (-1, -7),
-                _ => (0, 0),
-            },
+            Blow::Battle(rounds) => {
+                let pace = pace(rounds);
+                let strikes = frame % pace < pace.div_ceil(2);
+                match rounds.get(frame / pace) {
+                    Some(true) if strikes => (7, 1),
+                    Some(false) if strikes => (-1, -7),
+                    _ => (0, 0),
+                }
+            }
             Blow::Calm | Blow::Arrives => (0, 0),
         }
     }
@@ -116,7 +125,7 @@ impl Duel {
     fn is_flash(&self, frame: usize) -> bool {
         match &self.blow {
             Blow::Calm | Blow::Arrives => false,
-            Blow::Battle(rounds) => frame.is_multiple_of(PER_ROUND) && rounds.get(frame / PER_ROUND) == Some(&true),
+            Blow::Battle(_) => self.lunge(frame).0 > 0,
             _ => (IMPACT..IMPACT + FLASH).contains(&frame),
         }
     }
@@ -125,7 +134,7 @@ impl Duel {
         match &self.blow {
             Blow::Battle(rounds) => {
                 let hits = |until: usize| rounds.iter().take(until).filter(|hit| **hit).count() as f32;
-                hits(frame / PER_ROUND + 1) / hits(rounds.len()).max(1.0)
+                hits(frame / pace(rounds) + 1) / hits(rounds.len()).max(1.0)
             }
             _ => ease(frame.saturating_sub(IMPACT), DRAIN),
         }
@@ -142,11 +151,11 @@ impl Duel {
             Blow::Beaten { old, .. } if frame < IMPACT + FLASH => {
                 self.fighter(canvas, old, self.place(old), flash(old.role));
             }
-            Blow::Beaten { poof, .. } if frame < IMPACT + FLASH + 3 => {
+            Blow::Beaten { poof, .. } if frame < IMPACT + FLASH + POOF => {
                 let x = self.width / 2 + (self.width / 2).saturating_sub(width(poof)) / 2;
                 canvas.sprite(x as i32, 1, poof, Role::Gold);
             }
-            Blow::Beaten { .. } => self.fighter(canvas, &self.foe, walk(IMPACT + FLASH + 3), self.foe.role),
+            Blow::Beaten { .. } => self.fighter(canvas, &self.foe, walk(IMPACT + FLASH + POOF), self.foe.role),
             Blow::Arrives => self.fighter(canvas, &self.foe, walk(0), self.foe.role),
             Blow::Ouch => self.fighter(canvas, &self.foe, home + step, self.foe.role),
             Blow::Calm | Blow::Hit | Blow::Blocked | Blow::Battle(_) => {
@@ -161,7 +170,7 @@ impl Film for Duel {
         (self.width, if self.size == Size::Big { SPRITE_ROWS + 3 } else { 2 })
     }
 
-    fn is_outside(&self) -> bool {
+    fn is_outside(&self, _: usize) -> bool {
         true
     }
 
@@ -170,8 +179,8 @@ impl Film for Duel {
             Blow::Calm => 1,
             Blow::Arrives => WALK + 2,
             Blow::Hit | Blow::Blocked | Blow::Ouch => IMPACT + DRAIN + 2,
-            Blow::Battle(rounds) => PER_ROUND * rounds.len() + 3,
-            Blow::Beaten { .. } => IMPACT + FLASH + 3 + WALK + 1,
+            Blow::Battle(rounds) => pace(rounds) * rounds.len() + 3,
+            Blow::Beaten { .. } => IMPACT + FLASH + POOF + WALK + 1,
         }
     }
 
@@ -191,7 +200,7 @@ impl Film for Duel {
             canvas.write(x, SPRITE_ROWS as i32 - 1, &self.friend, Role::Good);
         }
         self.draw_foe(frame, canvas, theirs);
-        let starts = if let Blow::Battle(rounds) = &self.blow { PER_ROUND * rounds.len() } else { IMPACT };
+        let starts = if let Blow::Battle(rounds) = &self.blow { pace(rounds) * rounds.len() } else { IMPACT };
         if frame >= starts && !self.shout.is_empty() && self.size == Size::Big {
             let x = (self.width.saturating_sub(visible(&self.shout)) / 2) as i32;
             canvas.shout(x, 0, &self.shout, if matches!(self.blow, Blow::Ouch) { Role::Bad } else { Role::Gold });
@@ -202,7 +211,7 @@ impl Film for Duel {
         }
         let row = self.size().1 as i32 - 2;
         let shown = match &self.blow {
-            Blow::Beaten { old, .. } if frame < IMPACT + FLASH + 3 => old,
+            Blow::Beaten { old, .. } if frame < IMPACT + FLASH + POOF => old,
             _ => &self.foe,
         };
         let (x, room) = self.block_of(shown);
@@ -220,6 +229,7 @@ mod tests {
     use super::*;
     use crate::ansi::strip;
     use crate::ui::{picture, still};
+    use std::time::Duration;
 
     fn fighter(name: &str, sign: &str, left: u32) -> Fighter {
         let meter = Meter { before: 4, left, total: 4, label: format!("{left} left") };
@@ -252,16 +262,26 @@ mod tests {
         let film = duel(Blow::Beaten { old: Box::new(fighter("Old", "c", 0)), poof: vec!["poof".into()] }, Size::Big);
         let shows = |frame: usize, sign: &str| seen(&picture(&film, frame)).contains(sign);
         assert!(shows(0, "ccccc") && !shows(0, "bbbbb"));
-        assert!((0..film.frames()).any(|frame| shows(frame, "poof")));
         assert!(!shows(film.frames() - 1, "ccccc"));
+        for sign in ["ccccc", "poof"] {
+            let count = (0..film.frames()).filter(|frame| shows(*frame, sign)).count();
+            assert!(film.pause() * count as u32 >= Duration::from_millis(200), "{sign} stays {count} frames");
+        }
     }
 
     #[test]
-    fn every_passed_test_is_a_blow() {
-        let film = duel(Blow::Battle(vec![true, false, true, true]), Size::Big);
-        let left: Vec<f32> = (0..film.frames()).map(|frame| film.left_part(frame)).collect();
-        assert!(left.is_sorted() && left[0] < 0.5 && left[2] == left[1] && left[7] == 1.0, "{left:?}");
-        assert!(film.lunge(2).1 < 0 && film.lunge(4).0 > 0);
+    fn every_test_is_a_blow_that_can_be_seen() {
+        for count in 1..=12 {
+            let rounds: Vec<bool> = (0..count).map(|round| round % 3 != 1).collect();
+            let film = duel(Blow::Battle(rounds.clone()), Size::Big);
+            let steps: Vec<(i32, i32)> = (0..film.frames()).map(|frame| film.lunge(frame)).collect();
+            let blows: Vec<&[(i32, i32)]> = steps.chunk_by(|a, b| a == b).filter(|blow| blow[0] != (0, 0)).collect();
+            assert_eq!(blows.iter().map(|blow| blow[0].0 > 0).collect::<Vec<_>>(), rounds);
+            assert!(blows.iter().all(|blow| film.pause() * blow.len() as u32 >= Duration::from_millis(100)), "{count}");
+            assert!(film.pause() * film.frames() as u32 <= Duration::from_secs(3), "{count}");
+            let left: Vec<f32> = (0..film.frames()).map(|frame| film.left_part(frame)).collect();
+            assert!(left.is_sorted() && left.last() == Some(&1.0), "{left:?}");
+        }
     }
 
     #[test]

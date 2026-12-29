@@ -148,8 +148,17 @@ impl Game {
     }
 
     pub(super) fn present(&self, show: &view::Show) {
+        self.present_until(show, &|| false);
+    }
+
+    fn present_until(&self, show: &view::Show, is_old: &dyn Fn() -> bool) {
         self.sing(show.tune);
-        play(&*show.film, show.stage, &|| self.input.is_waiting());
+        self.roll(&*show.film, show.stage, is_old);
+    }
+
+    pub(super) fn roll(&self, film: &dyn Film, stage: Option<Stage>, is_old: &dyn Fn() -> bool) {
+        play(film, stage, &|| self.input.is_waiting() || is_old());
+        self.input.forget_enter();
     }
 
     pub(super) fn pause(&self) -> Option<()> {
@@ -180,7 +189,7 @@ impl Game {
         visit.learn(report);
         if let Some(stage) = stage {
             let film = self.facts(visit).run(&clock, stage, line, true);
-            play(&film, Some(stage), &|| self.input.is_waiting());
+            self.roll(&film, Some(stage), &|| visit.has_changes());
         }
         window_title(&format!("{} {} · Rust Quest", if visit.is_won() { "✔" } else { "✘" }, quest.code));
         signal(if visit.is_won() { Signal::Good } else { Signal::Bad });
@@ -204,7 +213,7 @@ impl Game {
             let film = visit.stage.and_then(|stage| self.facts(visit).finish(stage));
             if let Some(film) = film {
                 self.sing(if quest.boss { "fallen" } else { "beaten" });
-                play(&*film, visit.stage, &|| self.input.is_waiting());
+                self.roll(&*film, visit.stage, &|| visit.has_changes());
             }
             return Some(self.win(visit));
         }
@@ -216,7 +225,7 @@ impl Game {
         let now = visit.report()?;
         let code = fs::read_to_string(files::exercises().join(&quest.open)).unwrap_or_default();
         if let Some(show) = view::disaster(now, &code, visit.stage, &mut self.disasters) {
-            self.present(&show);
+            self.present_until(&show, &|| visit.has_changes());
         }
         let mut met: Vec<&str> = now.codes();
         met.extend(now.monster(self.world).filter(|code| !met.contains(code)));
@@ -225,8 +234,7 @@ impl Game {
         }
         self.store();
         let show = self.facts(visit).result(false);
-        self.sing(show.tune);
-        play(&*show.film, show.stage, &|| self.input.is_waiting() || visit.has_changes());
+        self.present_until(&show, &|| visit.has_changes());
         visit.stage = show.stage;
         if tries >= HINT_PATIENCE && visit.hints == 0 {
             say(2, view::STUCK, you);

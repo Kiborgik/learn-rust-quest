@@ -1,7 +1,7 @@
 use crate::diff::{Side, lines};
 use crate::ui::{Canvas, Film, Role, cut};
 
-const PER_TRY: usize = 14;
+const PER_TRY: usize = 40;
 const GUTTER: usize = 6;
 
 pub struct Take {
@@ -55,6 +55,7 @@ mod tests {
     use super::*;
     use crate::ansi::strip;
     use crate::ui::picture;
+    use std::time::Duration;
 
     #[test]
     fn every_try_shows_what_was_new() {
@@ -63,5 +64,6 @@ mod tests {
         let seen = |frame: usize| picture(&film, frame).iter().map(|line| strip(line) + "\n").collect::<String>();
         assert!(seen(0).contains("one") && !seen(0).contains('+'));
         assert!(seen(PER_TRY).contains("two") && seen(PER_TRY).contains("2 + c"), "{}", seen(PER_TRY));
+        assert!(film.pause() * PER_TRY as u32 >= Duration::from_millis(1_500));
     }
 }

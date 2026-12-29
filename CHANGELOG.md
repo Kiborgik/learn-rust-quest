@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.7
+
+Run `git pull` and `cargo run` to update. Your progress and your files stay.
+
+### Improvements
+
+- Some films were too fast to read. The error sign, the text of a crash and the films about
+  errors stay longer now.
+- In a fight with tests, you can see every hit.
+- `tries` shows each try for longer.
+
+### Bug Fixes
+
+- On a busy PC, you could lose against the boss of region 20 even with a right solution. This
+  boss counts turns now, not time.
+- If you pressed Enter during a film, the game also started a new check or skipped a page.
+- If you pressed Enter during a film, the last picture was one line too low.
+- A new save didn't stop every film.
+- It snowed in the films about errors.
+- In the films about errors, a new value was gone for a moment.
+- The overflow film didn't show the last number of the counter.
+
 ## 1.0.0
 
 Run `git pull` and `cargo run` to update. Your progress and your files stay.

@@ -1,11 +1,12 @@
 use super::{between, ease};
-use crate::ui::{Canvas, Film, Role, visible};
+use crate::ui::{Canvas, Film, Role, reading, visible};
 
 const MOST_BOXES: usize = 3;
 const NAMES: i32 = 2;
 const TOP: i32 = 3;
 const ROWS: usize = 9;
 const MOST_GAP: usize = 12;
+const BLINKS: usize = 4;
 
 #[derive(Clone, Debug, PartialEq)]
 enum Step {
@@ -88,14 +89,11 @@ fn step(line: &str) -> Option<Step> {
 impl Step {
     fn frames(&self) -> usize {
         match self {
-            Step::Box { .. } => 5,
-            Step::Move { .. } => 16,
-            Step::Change { .. } => 9,
-            Step::Arrow { .. } => 8,
-            Step::Cut { .. } => 7,
-            Step::Lock(_) => 4,
-            Step::Gone(_) => 9,
-            Step::Mark { words, .. } => words.len() / 2 + 18,
+            Step::Box { .. } | Step::Lock(_) => 12,
+            Step::Move { .. } | Step::Change { .. } => 24,
+            Step::Arrow { .. } | Step::Cut { .. } => 14,
+            Step::Gone(_) => 4 * BLINKS,
+            Step::Mark { words, .. } => words.len() / 2 + reading(words),
         }
     }
 
@@ -261,13 +259,15 @@ impl Film for Story {
             Some((Step::Mark { place, words }, _)) => {
                 picture.boxes[*place].mark = words.chars().take(2 * left).collect();
             }
-            Some((Step::Gone(place), part)) if part < 0.6 && left % 2 == 0 => {
+            Some((Step::Gone(place), _)) if left / BLINKS % 2 == 1 => {
                 picture.boxes[*place].is_gone = true;
             }
             Some((Step::Arrow { from, to, sign }, part)) => {
                 Story::draw_arrow(canvas, &places, &(*from, *to, sign.clone(), false), part);
             }
-            Some((step @ (Step::Box { .. } | Step::Lock(_) | Step::Cut { .. }), _)) => step.apply(&mut picture),
+            Some((step @ (Step::Box { .. } | Step::Change { .. } | Step::Lock(_) | Step::Cut { .. }), _)) => {
+                step.apply(&mut picture);
+            }
             _ => {}
         }
         picture.arrows.iter().for_each(|arrow| Story::draw_arrow(canvas, &places, arrow, 1.0));
@@ -292,7 +292,8 @@ pub fn words_in_ticks(text: &str) -> Vec<String> {
 mod tests {
     use super::*;
     use crate::ansi::strip;
-    use crate::ui::{picture, still};
+    use crate::ui::{picture, stays, still};
+    use std::time::Duration;
 
     fn seen(lines: Vec<String>) -> String {
         lines.iter().map(|line| strip(line) + "\n").collect()
@@ -319,6 +320,23 @@ mod tests {
         let row = last.lines().find(|line| line.contains("data")).unwrap();
         assert!(row.find("data").unwrap() > 20, "{last}");
         assert!((0..film.frames()).all(|frame| seen(picture(&film, frame)).matches("data").count() <= 1));
+    }
+
+    #[test]
+    fn the_last_words_of_a_film_can_be_read() {
+        for (code, lines) in &crate::world::open().unwrap().films {
+            let time = stays(&Story::read(lines, &[], 48).unwrap());
+            assert!(time >= Duration::from_secs(1), "{code} stays {time:?}");
+        }
+    }
+
+    #[test]
+    fn a_new_content_stays_when_it_has_landed() {
+        let lines = ["box value = old", "change 1 = new"].map(String::from);
+        let film = Story::read(&lines, &[], 48).unwrap();
+        let shown: Vec<bool> = (0..film.frames()).map(|frame| seen(picture(&film, frame)).contains("new")).collect();
+        let first = shown.iter().position(|is_shown| *is_shown).unwrap();
+        assert!(shown[first..].iter().all(|is_shown| *is_shown), "{shown:?}");
     }
 
     #[test]

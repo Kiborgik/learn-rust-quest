@@ -50,7 +50,6 @@ jobs:
         with:
           workspaces: |
             target/test-home/packages/exercises
-            target/test-home/guildboard/exercises
             target/test-home/every_example_in_a_text_works/exercises
           key: ${{ hashFiles('starters/crates.toml') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}

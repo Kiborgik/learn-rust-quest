@@ -58,11 +58,20 @@ impl Input {
         let mut ahead = self.ahead.borrow_mut();
         if ahead.is_none() {
             match self.lines.try_recv() {
-                Ok(line) => *ahead = Some(line),
+                Ok(line) => {
+                    lines_passed(1);
+                    *ahead = Some(line);
+                }
                 Err(problem) => self.is_over.set(problem == TryRecvError::Disconnected),
             }
         }
         ahead.is_some()
+    }
+
+    pub fn forget_enter(&self) {
+        if !self.is_script {
+            self.ahead.borrow_mut().take_if(|line| line.trim().is_empty());
+        }
     }
 
     pub fn is_closed(&self) -> bool {
@@ -70,7 +79,10 @@ impl Input {
     }
 
     pub fn line(&self) -> Option<String> {
-        let line = self.ahead.take().or_else(|| self.lines.recv().ok());
+        if let Some(line) = self.ahead.take() {
+            return Some(line);
+        }
+        let line = self.lines.recv().ok();
         lines_passed(line.iter().len());
         line
     }
@@ -87,5 +99,38 @@ impl Input {
             Err(RecvTimeoutError::Timeout) => Heard::Nothing,
             Err(RecvTimeoutError::Disconnected) => Heard::Closed,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::{Blank, Shot, page, stage};
+
+    fn typed(lines: &[&str]) -> Input {
+        let (sender, receiver) = mpsc::channel();
+        lines.iter().for_each(|line| sender.send(line.to_string()).unwrap());
+        Input::from(receiver)
+    }
+
+    #[test]
+    fn an_enter_that_ends_a_film_is_used_up() {
+        let input = typed(&["", "go 3"]);
+        for _ in 0..2 {
+            assert!(input.is_waiting());
+            input.forget_enter();
+        }
+        assert_eq!(input.line().as_deref(), Some("go 3"));
+    }
+
+    #[test]
+    fn a_key_press_moves_the_page_once() {
+        let stage = page(&[Shot::BIG], &|shot| stage(&Blank, shot)).unwrap();
+        let before = stage.up().unwrap();
+        let input = typed(&[""]);
+        assert!(input.is_waiting());
+        assert_eq!(stage.up(), Some(before + 1));
+        input.line();
+        assert_eq!(stage.up(), Some(before + 1));
     }
 }

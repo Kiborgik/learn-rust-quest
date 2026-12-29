@@ -4,8 +4,8 @@ use crate::ui::{Canvas, Film, Role, Size, mix, visible};
 use crate::world::{Drawing, width};
 
 const SHAKE: [i32; 6] = [2, -2, 2, -1, 1, 0];
-const FLASH: usize = 2;
-const DRAIN: usize = 10;
+const FLASH: usize = 4;
+const DRAIN: usize = 14;
 const ROWS_PER_FRAME: usize = 1;
 const LIGHT: f32 = 0.45;
 
@@ -70,7 +70,7 @@ impl Film for Boss {
         (self.room, self.rows() + 2)
     }
 
-    fn is_outside(&self) -> bool {
+    fn is_outside(&self, _: usize) -> bool {
         true
     }
 

@@ -10,21 +10,28 @@ const THINKING: Duration = Duration::from_millis(30);
 #[derive(Default)]
 pub struct Oracle {
     looks: Arc<AtomicU32>,
+    turns: Arc<AtomicU32>,
 }
 
 impl Oracle {
     pub fn questions(&self, count: u32) -> Vec<Question> {
-        (0..count).map(|number| Question { number, looks: self.looks.clone(), thought: None }).collect()
+        let ask = |number| Question { number, looks: self.looks.clone(), turns: self.turns.clone(), thought: None };
+        (0..count).map(ask).collect()
     }
 
     pub fn looks(&self) -> u32 {
         self.looks.load(Ordering::Relaxed)
+    }
+
+    pub fn turns(&self) -> u32 {
+        self.turns.load(Ordering::Relaxed)
     }
 }
 
 pub struct Question {
     number: u32,
     looks: Arc<AtomicU32>,
+    turns: Arc<AtomicU32>,
     thought: Option<Arc<Mutex<Thought>>>,
 }
 
@@ -34,8 +41,10 @@ impl Future for Question {
     fn poll(self: Pin<&mut Self>, cx: &mut Context) -> Poll<u32> {
         let this = self.get_mut();
         this.looks.fetch_add(1, Ordering::Relaxed);
-        let mut thought = this.thought.get_or_insert_with(think).lock().unwrap();
+        let start = || think(this.turns.load(Ordering::Relaxed) + 1);
+        let mut thought = this.thought.get_or_insert_with(start).lock().unwrap();
         if thought.done {
+            this.turns.fetch_max(thought.turn, Ordering::Relaxed);
             return Poll::Ready(this.number * 7);
         }
         thought.bell = Some(cx.waker().clone());
@@ -45,12 +54,13 @@ impl Future for Question {
 
 #[derive(Default)]
 struct Thought {
+    turn: u32,
     done: bool,
     bell: Option<Waker>,
 }
 
-fn think() -> Arc<Mutex<Thought>> {
-    let ours = Arc::new(Mutex::new(Thought::default()));
+fn think(turn: u32) -> Arc<Mutex<Thought>> {
+    let ours = Arc::new(Mutex::new(Thought { turn, ..Thought::default() }));
     let theirs = ours.clone();
     thread::spawn(move || {
         thread::sleep(THINKING);

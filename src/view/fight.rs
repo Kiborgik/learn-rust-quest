@@ -118,13 +118,15 @@ impl Fight<'_> {
         let (before, now) = (self.before?, self.now?);
         if self.quest.boss {
             let boss = self.boss(stage.room, stage.size)?;
-            return Some(Box::new(Boss { act: Act::Falls, shout: String::new(), ..boss }));
+            let falls = Boss { act: Act::Falls, shout: String::new(), ..boss };
+            return Some(Box::new(Held(Box::new(falls), GLANCE)));
         }
         let rounds: Vec<bool> = now.report.rounds.iter().copied().take(ROUNDS).collect();
         let foe = self.foe(before, before.hp.left).filter(|_| !rounds.is_empty())?;
         let total = now.report.rounds.len() as u32;
         let foe = Fighter { meter: Meter { before: total, left: 0, total, label: "0 tests".into() }, ..foe };
-        Some(Box::new(Duel::new(self.crab("happy"), foe, Blow::Battle(rounds), "", stage.room, stage.size)))
+        let battle = Duel::new(self.crab("happy"), foe, Blow::Battle(rounds), "", stage.room, stage.size);
+        Some(Box::new(Held(Box::new(battle), GLANCE)))
     }
 
     fn story(&self, room: usize, size: Size) -> Option<Story> {

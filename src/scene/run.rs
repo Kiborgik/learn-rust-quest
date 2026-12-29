@@ -1,6 +1,6 @@
 use super::{between, ease};
 use crate::dice;
-use crate::ui::{Canvas, Film, Role, cut};
+use crate::ui::{Canvas, Film, GLANCE, Role, cut};
 use crate::world::{Drawing, width};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -107,7 +107,7 @@ impl Film for Run<'_> {
     }
 
     fn frames(&self) -> usize {
-        LAST_STEPS
+        LAST_STEPS + GLANCE
     }
 
     fn draw(&self, frame: usize, canvas: &mut Canvas) {
@@ -150,7 +150,7 @@ impl Film for Run<'_> {
 mod tests {
     use super::*;
     use crate::ansi::strip;
-    use crate::ui::{picture, still};
+    use crate::ui::{picture, stays, still};
 
     fn run(clock: &Clock, end: Option<End>) -> Run<'_> {
         Run {
@@ -186,6 +186,16 @@ mod tests {
         let film = run(&clock, None);
         assert_eq!((film.line_at(0), film.line_at(6), film.line_at(999)), (0, 3, 19));
         assert!(seen(picture(&film, 999)).contains("code 20"));
+    }
+
+    #[test]
+    fn the_end_stays_until_it_is_seen() {
+        let clock = Clock::default();
+        let error = End::Error { line: 12, mini: "(x)".into(), code: "E0308".into() };
+        for end in [error, End::Blocked { mini: "(x)".into() }, End::Flag, End::Bites] {
+            let time = stays(&Run { problems: 1, ..run(&clock, Some(end.clone())) });
+            assert!(time >= Duration::from_millis(500), "{end:?} stays {time:?}");
+        }
     }
 
     #[test]

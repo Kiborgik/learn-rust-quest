@@ -220,6 +220,9 @@ mod tests {
     use crate::{view, world};
     use std::collections::BTreeMap;
     use std::thread;
+    use std::time::SystemTime;
+
+    type Written = BTreeMap<String, (Vec<u8>, SystemTime)>;
 
     fn check_all(world: &World, quests: &[&Quest]) -> Vec<Report> {
         let built: Vec<(&Quest, Outcome)> = quests.iter().copied().zip(build_all(quests)).collect();
@@ -243,11 +246,7 @@ mod tests {
         let world = world::part(|quest| only.is_none_or(|region| quest.region == region));
         let mut groups: BTreeMap<&str, Vec<&Quest>> = BTreeMap::new();
         for quest in world.quests() {
-            let group = match quest.package {
-                Some(_) if quest.is_staged() => quest.crate_name(),
-                Some(_) => "packages",
-                None => "files",
-            };
+            let group = if quest.package.is_some() { "packages" } else { "files" };
             groups.entry(group).or_default().push(quest);
         }
         assert!(!groups.is_empty(), "there is no region {only:?}");
@@ -263,32 +262,108 @@ mod tests {
     }
 
     fn win_all(quests: &[&Quest]) -> Vec<String> {
+        let before = written();
         files::empty_home();
         let world = world::part(|quest| quest.region == 1 || quests.iter().any(|wanted| wanted.id == quest.id));
         files::sync(world).unwrap();
-        let stage = |quest: &Quest| quest.brief.settings.stage.unwrap_or(1);
-        let last = quests.iter().map(|quest| stage(quest)).max().unwrap_or_default();
+        if quests[0].package.is_some() {
+            return win_packages(world, quests, &before);
+        }
+        let broken = check_all(world, quests);
+        let solved = in_parallel(quests, |quest| files::solve(quest));
+        let won = check_all(world, quests);
+        let unsolved = quests.iter().zip(solved).filter_map(|(quest, it)| Some(format!("{}: {}", quest.id, it.err()?)));
+        let dull = quests.iter().filter_map(|quest| not_golden(world, quest));
+        unsolved.chain(dull).chain(compare(world, quests, &broken, &won)).collect()
+    }
+
+    fn win_packages(world: &World, quests: &[&Quest], before: &Written) -> Vec<String> {
+        let packages: Vec<&[&Quest]> = quests.chunk_by(|a, b| a.package == b.package).collect();
+        let mut problems = in_parallel(&packages, |stages| write_states(world, stages)).concat();
+        let manifest = files::exercises().join("Cargo.toml");
+        let members = fs::read_to_string(&manifest).unwrap().replace("\",\n", "[0-9]\",\n");
+        fs::write(manifest, members).unwrap();
+        keep_times(before);
+        let is_wanted = |quest: &Quest| quests.iter().any(|wanted| wanted.id == quest.id);
+        let states = [1, 0].map(|back| world::changed(is_wanted, |quest| settle(quest, back)));
+        let copies: Vec<&Quest> = states.into_iter().flat_map(|world| world.quests()).collect();
+        let reports = check_all(world, &copies);
+        let (broken, won) = reports.split_at(quests.len());
+        problems.extend(compare(world, quests, broken, won));
+        problems
+    }
+
+    fn write_states(world: &World, stages: &[&Quest]) -> Vec<String> {
+        let (name, package) = (stages[0].crate_name(), stages[0].package.as_deref().unwrap());
+        let from = files::exercises().join(package);
         let mut problems = Vec::new();
-        for now in 1..=last + 1 {
-            let wave: Vec<&Quest> =
-                quests.iter().copied().filter(|quest| [now, now - 1].contains(&stage(quest))).collect();
-            for (quest, report) in wave.iter().zip(check_all(world, &wave)) {
-                if stage(quest) == now {
-                    problems
-                        .extend(broken_as_shipped(world, quest, &report).map(|what| format!("{}: {what}", quest.id)));
-                } else if !report.passed() || !report.warnings().is_empty() {
-                    view::verdict(world, &report, 0);
-                    view::result(&report);
-                    problems.push(format!("{} is not won by its solution", quest.id));
-                } else if !golden(world, quest).is_some_and(|golden| golden.is_reached) {
-                    problems.push(format!("{} is not golden with its own solution", quest.id));
-                }
+        for state in 0..=stages.len() {
+            if let Some(quest) = state.checked_sub(1).map(|last| stages[last]) {
+                problems.extend(files::solve(quest).err().map(|problem| format!("{}: {problem}", quest.id)));
+                let words = missing(&quest.brief.settings.must, &sources(quest), &shipped(world, quest));
+                problems.extend(words.iter().map(|word| format!("{}: its solution has no `{word}`", quest.id)));
+                problems.extend(not_golden(world, quest));
             }
-            let solved = in_parallel(&wave, |quest| if stage(quest) == now { files::solve(quest) } else { Ok(()) });
-            problems
-                .extend(wave.iter().zip(solved).filter_map(|(quest, it)| Some(format!("{}: {}", quest.id, it.err()?))));
+            let later = stages.iter().skip(state + 1).filter_map(|quest| quest.stage_names().next_back());
+            let later: Vec<String> = later.map(|stage| format!("tests/{stage}{RUST}")).collect();
+            let (copy, to) = (copy_of(name, state), files::exercises().join(format!("{package}{state}")));
+            for path in files::files_under(&from).unwrap().iter().filter(|path| !later.contains(path)) {
+                let target = to.join(path.replace(name, &copy));
+                fs::create_dir_all(target.parent().unwrap()).unwrap();
+                fs::write(target, fs::read_to_string(from.join(path)).unwrap().replace(name, &copy)).unwrap();
+            }
         }
         problems
+    }
+
+    fn copy_of(name: &str, state: usize) -> String {
+        format!("{}{state}", &name[..name.len() - 1])
+    }
+
+    fn settle(quest: &mut Quest, back: usize) {
+        let state = quest.brief.settings.stage.unwrap_or(1) as usize - back;
+        let package = quest.package.take().unwrap();
+        let copy = format!("{package}{state}");
+        quest.open = quest.open.replacen(&package, &copy, 1);
+        quest.package = Some(copy);
+        quest.brief.settings.package = Some(copy_of(quest.crate_name(), state));
+        quest.id += &state.to_string();
+    }
+
+    fn written() -> Written {
+        let folder = files::exercises();
+        let read = |path: &String| {
+            let place = folder.join(path);
+            Some((path.clone(), (fs::read(&place).ok()?, place.metadata().ok()?.modified().ok()?)))
+        };
+        in_parallel(&files::files_under(&folder).unwrap_or_default(), read).into_iter().flatten().collect()
+    }
+
+    fn keep_times(before: &Written) {
+        for (path, (text, _)) in &written() {
+            if let Some((_, time)) = before.get(path).filter(|(old, _)| old == text) {
+                let file = fs::File::options().write(true).open(files::exercises().join(path)).unwrap();
+                file.set_modified(*time).unwrap();
+            }
+        }
+    }
+
+    fn compare(world: &World, quests: &[&Quest], broken: &[Report], won: &[Report]) -> Vec<String> {
+        let mut problems = Vec::new();
+        for (quest, (broken, won)) in quests.iter().zip(broken.iter().zip(won)) {
+            problems.extend(broken_as_shipped(world, quest, broken).map(|what| format!("{}: {what}", quest.id)));
+            if !won.passed() || !won.warnings().is_empty() {
+                view::verdict(world, won, 0);
+                view::result(won);
+                problems.push(format!("{} is not won by its solution", quest.id));
+            }
+        }
+        problems
+    }
+
+    fn not_golden(world: &World, quest: &Quest) -> Option<String> {
+        let is_golden = golden(world, quest).is_some_and(|golden| golden.is_reached);
+        (!is_golden).then(|| format!("{} is not golden with its own solution", quest.id))
     }
 
     fn broken_as_shipped(world: &World, quest: &Quest, report: &Report) -> impl Iterator<Item = String> {
@@ -304,6 +379,7 @@ mod tests {
     #[test]
     #[ignore = "builds every example"]
     fn every_example_in_a_text_works() {
+        let before = written();
         files::empty_home();
         let world = world::open().unwrap();
         let briefs = world.quests().map(|quest| (quest.id.clone(), format!("{}{PAGE}", quest.stem)));
@@ -324,6 +400,7 @@ mod tests {
         fs::write(folder.join("src/lib.rs"), code).unwrap();
         fs::write(folder.join("src/main.rs"), program(&shown)).unwrap();
         fs::write(folder.join("Cargo.toml"), manifest).unwrap();
+        keep_times(&before);
         let cargo = |args: &[&str]| {
             let mut command = tool("CARGO", "cargo");
             command.args(args).args(["--quiet", "--manifest-path"]).arg(folder.join("Cargo.toml"));
@@ -331,8 +408,12 @@ mod tests {
             assert!(finished.success, "{}{}", finished.stdout, finished.stderr);
             finished.stdout
         };
-        cargo(&["test", "--doc"]);
-        let stdout = cargo(&["run"]);
+        let stdout = thread::scope(|scope| {
+            let pages = scope.spawn(|| cargo(&["test", "--doc"]));
+            let stdout = cargo(&["run"]);
+            pages.join().unwrap();
+            stdout
+        });
         let printed: Vec<&str> = stdout.split(NEXT).skip(1).collect();
         assert_eq!(printed.len(), shown.len());
         let is_wrong = |(shown, printed): &(&Shown, &str)| {

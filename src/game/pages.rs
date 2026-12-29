@@ -3,7 +3,7 @@ use super::commands::{Step, print_commands};
 use super::visit::Visit;
 use crate::files;
 use crate::player::{Event, What};
-use crate::ui::{self, Shot, file_link, gold, link, may_break, page, play, play_while, say, soft, spread};
+use crate::ui::{self, Shot, file_link, gold, link, may_break, page, play_while, say, soft, spread};
 use crate::view;
 use crate::world::{Beast, Region};
 use std::time::{Duration, Instant};
@@ -40,7 +40,7 @@ impl Game {
         let region = self.world.region_of(there);
         if let Some(stage) = view::map(self.world, &self.save, region) {
             let lands = view::lands(self.world, &self.save, region, stage.room);
-            play(&lands, Some(stage), &|| self.input.is_waiting() || visit.has_changes());
+            self.roll(&lands, Some(stage), &|| visit.has_changes());
         }
         Step::Wait
     }
